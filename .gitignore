@@ -17,3 +17,7 @@ supabase/.branches/
 # Editor and OS files
 .DS_Store
 *.log
+*.local
+
+# Vite cache
+.vite/
