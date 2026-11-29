@@ -17,17 +17,27 @@ export class ApiError extends Error {
   }
 }
 
-function fail(error) {
+/**
+ * Turns a Supabase/PostgREST error into an ApiError. `writing` says the call submitted
+ * values (addReview), where the database refusing the row is the user's input; on a read
+ * the same refusal is a server or app problem.
+ */
+export function fail(error, { writing = false } = {}) {
+  const code = error?.code;
   // supabase-js reports a failed fetch with an empty code and a "TypeError: ..." message.
-  if (!error.code) return new ApiError('network', 'Check your connection and try again.', error);
-  // 23xxx: a check, foreign key, or not-null rule. 42501: RLS or a missing grant.
-  if (error.code.startsWith('23') || error.code === '42501') return new ApiError('invalid', 'Something in the form is not valid.', error);
+  if (code === '') return new ApiError('network', 'Check your connection and try again.', error);
+  // 23xxx: a check, foreign key, or not-null rule refused the values.
+  if (typeof code === 'string' && code.startsWith('23')) return new ApiError('invalid', 'Something in the form is not valid.', error);
+  // 42501: RLS or a missing grant. Only a refused insert points at the form.
+  if (code === '42501' && writing) return new ApiError('invalid', 'Something in the form is not valid.', error);
+  // Everything else, including a response with no code (for example an HTML 5xx page), is
+  // a server or app problem. It is not a network error.
   return new ApiError('server', 'Something went wrong. Try again.', error);
 }
 
-async function run(query) {
+async function run(query, options) {
   const { data, error } = await query;
-  if (error) throw fail(error);
+  if (error) throw fail(error, options);
   return data;
 }
 
@@ -125,19 +135,34 @@ export async function getReviews(id, page = 0) {
   return { reviews, nextPage: reviews.length === PAGE_SIZE ? page + 1 : null };
 }
 
+/** Trimmed text from a form field. null and undefined count as empty. */
+function reviewText(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string') throw new ApiError('invalid', 'Something in the form is not valid.');
+  return value.trim();
+}
+
 /** Review form values, cleaned the same way the database checks them. Throws ApiError('invalid'). */
-export function cleanReview({ restaurantId, username = '', rating, body = '' }) {
-  const name = username.trim(), text = body.trim();
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new ApiError('invalid', 'Pick a rating from 1 to 5.');
-  if (name.length > 30) throw new ApiError('invalid', 'The name can have up to 30 characters.');
-  if (text.length > 500) throw new ApiError('invalid', 'The review can have up to 500 characters.');
-  return { restaurant_id: restaurantId, username: name || null, rating, body: text || null };
+export function cleanReview(form) {
+  try {
+    const { restaurantId, username, rating, body } = form ?? {};
+    const name = reviewText(username), text = reviewText(body);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new ApiError('invalid', 'Pick a rating from 1 to 5.');
+    // Count characters (code points), not UTF-16 units, because that is what the database counts.
+    if ([...name].length > 30) throw new ApiError('invalid', 'The name can have up to 30 characters.');
+    if ([...text].length > 500) throw new ApiError('invalid', 'The review can have up to 500 characters.');
+    return { restaurant_id: restaurantId, username: name || null, rating, body: text || null };
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    // Odd values (an object, a symbol) must still leave as an ApiError the screens understand.
+    throw new ApiError('invalid', 'Something in the form is not valid.', error);
+  }
 }
 
 /** Sends a review. It stays hidden until approved, so nothing is read back. */
 export async function addReview(form) {
   // No .select(): the new row is not readable yet, and asking for it fails the insert.
-  await run(supabase.from('reviews').insert(cleanReview(form)));
+  await run(supabase.from('reviews').insert(cleanReview(form)), { writing: true });
 }
 
 /** Saved screen. Returns cards in saved order, and the ids the server no longer has. */

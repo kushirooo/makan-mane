@@ -56,6 +56,15 @@ describe('openStatus', () => {
     expect(status(allDay, '2026-11-30T00:00:00+08:00')).toEqual({ state: 'closed' })
   })
 
+  it('is open 24 hours when a late slot runs into a 24-hour day', () => {
+    // Saturday 18:00-02:00 runs into Sunday, which is open 00:00-00:00.
+    const hours = [
+      { day: 6, opens: '18:00', closes: '02:00' },
+      { day: 0, opens: '00:00', closes: '00:00' },
+    ]
+    expect(status(hours, '2026-11-29T01:00:00+08:00')).toEqual({ state: 'open24' })
+  })
+
   it('merges back-to-back slots', () => {
     const split = [
       { day: 1, opens: '11:00', closes: '15:00' },

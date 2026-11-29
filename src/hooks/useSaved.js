@@ -10,6 +10,19 @@ const listeners = new Set();
 
 const isNumber = value => typeof value === 'number' && Number.isFinite(value);
 
+/**
+ * A saved id is a number. Route params arrive as strings, so a numeric string is accepted
+ * too; anything else is not an id and callers ignore it.
+ */
+function toId(value) {
+  if (isNumber(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const id = Number(value);
+    return Number.isFinite(id) ? id : null;
+  }
+  return null;
+}
+
 /** The stored ids, or an empty list. Anything that is not an array of numbers counts as empty. */
 function readIds() {
   try {
@@ -61,19 +74,27 @@ export function useSaved() {
     publish(stored);
   }, []);
 
-  const toggle = useCallback(id => {
+  const toggle = useCallback(rawId => {
+    const id = toId(rawId);
+    if (id === null) return;
     const current = readIds();
     save(current.includes(id) ? current.filter(saved => saved !== id) : [id, ...current]);
   }, [save]);
 
   const remove = useCallback(removeIds => {
-    const drop = new Set(Array.isArray(removeIds) ? removeIds : [removeIds]);
+    const drop = new Set((Array.isArray(removeIds) ? removeIds : [removeIds])
+      .map(toId)
+      .filter(id => id !== null));
+    if (drop.size === 0) return;
     const current = readIds();
     const next = current.filter(id => !drop.has(id));
     if (next.length !== current.length) save(next);
   }, [save]);
 
-  const isSaved = useCallback(id => ids.includes(id), [ids]);
+  const isSaved = useCallback(id => {
+    const wanted = toId(id);
+    return wanted !== null && ids.includes(wanted);
+  }, [ids]);
 
   return { ids, isSaved, toggle, remove };
 }

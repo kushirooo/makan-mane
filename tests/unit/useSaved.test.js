@@ -116,4 +116,53 @@ describe('useSaved', () => {
     expect(result.current.ids).toEqual([12, 7])
     expect(stored()).toEqual([12, 7])
   })
+
+  it('removes a single id given as a number', () => {
+    localStorage.setItem(KEY, JSON.stringify([12, 3, 7]))
+    const { result } = renderHook(() => useSaved())
+
+    act(() => result.current.remove(3))
+    expect(result.current.ids).toEqual([12, 7])
+    expect(stored()).toEqual([12, 7])
+  })
+
+  it('accepts a route param string id without wiping the list', () => {
+    localStorage.setItem(KEY, JSON.stringify([12, 3, 7]))
+    const { result } = renderHook(() => useSaved())
+
+    expect(result.current.isSaved('3')).toBe(true)
+
+    act(() => result.current.toggle('3'))
+    expect(result.current.ids).toEqual([12, 7])
+    expect(stored()).toEqual([12, 7])
+
+    act(() => result.current.toggle('9'))
+    expect(result.current.ids).toEqual([9, 12, 7])
+    expect(stored()).toEqual([9, 12, 7])
+  })
+
+  it('ignores ids that are not finite numbers', () => {
+    const { result } = renderHook(() => useSaved())
+
+    act(() => result.current.toggle(NaN))
+    act(() => result.current.toggle('not-a-number'))
+    act(() => result.current.toggle(undefined))
+    act(() => result.current.toggle(null))
+    act(() => result.current.remove([NaN, 'not-a-number']))
+
+    expect(result.current.ids).toEqual([])
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('re-reads when another tab clears the whole store (key null)', () => {
+    localStorage.setItem(KEY, JSON.stringify([9, 4]))
+    const { result } = renderHook(() => useSaved())
+    expect(result.current.ids).toEqual([9, 4])
+
+    act(() => {
+      localStorage.clear()
+      window.dispatchEvent(new StorageEvent('storage', { key: null }))
+    })
+    expect(result.current.ids).toEqual([])
+  })
 })

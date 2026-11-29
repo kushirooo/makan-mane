@@ -54,6 +54,33 @@ describe('cleanReview', () => {
     expect(() => cleanReview({ restaurantId: 5, rating: 4, body: 'x'.repeat(501) })).toThrow(ApiError)
   })
 
+  it('counts characters, not UTF-16 units, so emoji fit the limit', () => {
+    expect(cleanReview({ restaurantId: 2, rating: 4, username: '😀'.repeat(16) }).username)
+      .toBe('😀'.repeat(16))
+    expect(cleanReview({ restaurantId: 2, rating: 4, body: '😀'.repeat(300) }).body)
+      .toBe('😀'.repeat(300))
+  })
+
+  it('rejects an emoji name over 30 characters', () => {
+    try {
+      cleanReview({ restaurantId: 2, rating: 4, username: '😀'.repeat(31) })
+    } catch (error) {
+      expect(error).toBeInstanceOf(ApiError)
+      expect(error.kind).toBe('invalid')
+      return
+    }
+    throw new Error('cleanReview should have thrown')
+  })
+
+  it('treats a null name and body like empty text', () => {
+    expect(cleanReview({ restaurantId: 2, username: null, rating: 4, body: null })).toEqual({
+      restaurant_id: 2,
+      username: null,
+      rating: 4,
+      body: null,
+    })
+  })
+
   it('reports invalid input with the invalid kind', () => {
     try {
       cleanReview({ restaurantId: 2, rating: 0 })

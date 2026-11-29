@@ -43,7 +43,7 @@ The Supabase backend stays the same between the two stages.
 
 ## Roadmap
 
-- [x] Product specification and backend design
+- [x] Data model, screens and backend design
 - [ ] Walking skeleton: Vite app connected to Supabase, one restaurant on screen, deployed
 - [ ] Database: schema and security rules, 5 then 20 restaurants
 - [ ] Design tokens and base components

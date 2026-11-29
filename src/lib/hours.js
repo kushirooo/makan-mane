@@ -36,7 +36,9 @@ export function openStatus(hours, now = new Date()) {
 
   const current = spans.find(span => span.start <= minute && minute < span.end);
   if (current) {
-    if (current.allDay && current.start === 0) return { state: 'open24' };
+    // A late slot from yesterday can run into a day that is open 00:00-00:00. The clock is
+    // inside that whole-day slot, so the day counts as open 24 hours.
+    if (spans.some(span => span.allDay && span.start <= minute && minute < span.end)) return { state: 'open24' };
     // Back-to-back slots (for example 11:00-15:00 and 15:00-22:00) count as one.
     let end = current.end;
     for (const span of spans) if (span.start <= end && span.end > end) end = span.end;
