@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:contract": "sh tests/contract/run.sh",
+    "test:supabase": "sh scripts/test-supabase.sh",
     "e2e": "playwright test"
   },
   "dependencies": {
