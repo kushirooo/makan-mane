@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Secrets: keys live in .env, never in Git. Commit .env.example instead.
+.env
+.env.*
+!.env.example
+
+# Local Supabase state
+supabase/.temp/
+supabase/.branches/
+
+# Editor and OS files
+.DS_Store
+*.log
