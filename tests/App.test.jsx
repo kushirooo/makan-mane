@@ -112,11 +112,17 @@ describe('routes', () => {
     ['/restaurant/1', 'Restaurant detail'],
     ['/restaurant/1/reviews', 'Reviews'],
     ['/restaurant/1/reviews/new', 'Add a Review'],
-    ['/saved', 'Saved'],
   ])('%s renders its placeholder screen', (path, title) => {
     renderApp(path)
 
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  })
+
+  it('renders the saved screen with its empty state', async () => {
+    renderApp('/saved')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Saved' })).toBeInTheDocument()
+    expect(await screen.findByText('No saved places yet.')).toBeInTheDocument()
   })
 
   it.each(['/', '/saved'])('%s shows the tab bar', (path) => {

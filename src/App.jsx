@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import TabLayout from './components/TabLayout.jsx'
 import Home from './pages/Home.jsx'
+import Saved from './pages/Saved.jsx'
 import { NotFound, Placeholder } from './pages/Skeleton.jsx'
 
 // The component gallery exists only in development; the production build drops it.
@@ -14,7 +15,7 @@ function App() {
     <Routes>
       <Route element={<TabLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/saved" element={<Placeholder title="Saved" />} />
+        <Route path="/saved" element={<Saved />} />
       </Route>
       <Route path="/search" element={<Placeholder title="Search and Filter" />} />
       <Route path="/results" element={<Placeholder title="Results" />} />
