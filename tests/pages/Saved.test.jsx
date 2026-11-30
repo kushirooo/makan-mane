@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Saved from '../../src/pages/Saved.jsx'
@@ -38,7 +38,8 @@ function seedSaved(ids) {
 
 function renderSaved() {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    // Match the app's freshness window, so data seeded into the next saved key is reused.
+    defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
   })
 
   return render(
@@ -105,7 +106,56 @@ describe('Saved list', () => {
     expect(screen.getByRole('searchbox', { name: 'Search restaurants' })).toBeInTheDocument()
   })
 
-  it('removes ids the server no longer has, without a message', async () => {
+  it('filters literal punctuation and accented names', async () => {
+    seedSaved([1, 2, 3])
+    getSavedRestaurants.mockResolvedValue({
+      restaurants: [card(1, 'Kedai (Dua)'), card(2, "Ali's Corner"), card(3, 'Café Satu')],
+      missingIds: [],
+    })
+
+    renderSaved()
+
+    await screen.findByText('Kedai (Dua)')
+
+    const search = screen.getByRole('searchbox', { name: 'Search restaurants' })
+
+    fireEvent.change(search, { target: { value: '(' } })
+    expect(cardTitles()).toEqual(['Kedai (Dua)'])
+
+    fireEvent.change(search, { target: { value: "'" } })
+    expect(cardTitles()).toEqual(["Ali's Corner"])
+
+    fireEvent.change(search, { target: { value: '*' } })
+    expect(cardTitles()).toEqual([])
+    expect(screen.getByText('No saved places match.')).toBeInTheDocument()
+
+    fireEvent.change(search, { target: { value: '  CAFÉ ' } })
+    expect(cardTitles()).toEqual(['Café Satu'])
+  })
+
+  it('updates when another tab changes the saved ids', async () => {
+    seedSaved([1, 2])
+    getSavedRestaurants.mockImplementation(async (savedIds) => ({
+      restaurants: [card(1, 'Restoran Satu'), card(2, 'Kedai Dua')]
+        .filter((restaurant) => savedIds.includes(restaurant.id)),
+      missingIds: [],
+    }))
+
+    renderSaved()
+
+    await screen.findByText('Restoran Satu')
+    expect(screen.getByText('Kedai Dua')).toBeInTheDocument()
+
+    act(() => {
+      window.localStorage.setItem('mane.saved', JSON.stringify([2]))
+      window.dispatchEvent(new StorageEvent('storage', { key: 'mane.saved', newValue: '[2]' }))
+    })
+
+    await waitFor(() => expect(cardTitles()).toEqual(['Kedai Dua']))
+    expect(getSavedRestaurants).toHaveBeenLastCalledWith([2])
+  })
+
+  it('removes missing ids with one request and no skeleton flash', async () => {
     seedSaved([1, 999])
     getSavedRestaurants.mockImplementation(async (savedIds) => ({
       restaurants: [card(1, 'Restoran Satu')].filter((restaurant) => savedIds.includes(restaurant.id)),
@@ -114,17 +164,47 @@ describe('Saved list', () => {
 
     renderSaved()
 
+    expect(await screen.findByText('Restoran Satu')).toBeInTheDocument()
+
     await waitFor(() => {
       expect(JSON.parse(window.localStorage.getItem('mane.saved'))).toEqual([1])
     })
 
-    expect(await screen.findByText('Restoran Satu')).toBeInTheDocument()
+    expect(getSavedRestaurants).toHaveBeenCalledTimes(1)
+    expect(screen.queryAllByRole('status', { name: 'Loading saved places' })).toHaveLength(0)
+    expect(screen.getByText('Restoran Satu')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.queryByText('999')).not.toBeInTheDocument()
   })
 })
 
 describe('Saved empty state', () => {
+  it('treats an empty result as an empty list, not a filter miss', async () => {
+    seedSaved([1])
+    getSavedRestaurants.mockResolvedValue({ restaurants: [], missingIds: [] })
+
+    renderSaved()
+
+    expect(await screen.findByText('No saved places yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('No saved places match.')).not.toBeInTheDocument()
+  })
+
+  it('clears the list when every saved id is missing, without a no-match flash', async () => {
+    seedSaved([999])
+    getSavedRestaurants.mockResolvedValue({ restaurants: [], missingIds: [999] })
+
+    renderSaved()
+
+    expect(await screen.findByText('No saved places yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('No saved places match.')).not.toBeInTheDocument()
+
+    await waitFor(() => {
+      expect(JSON.parse(window.localStorage.getItem('mane.saved'))).toEqual([])
+    })
+    expect(getSavedRestaurants).toHaveBeenCalledTimes(1)
+  })
+
   it('hides the search bar, shows a message and links to Home', async () => {
     getSavedRestaurants.mockResolvedValue({ restaurants: [], missingIds: [] })
 
