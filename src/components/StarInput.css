@@ -1,0 +1,26 @@
+.star-input {
+  display: flex;
+  gap: 4px;
+}
+
+.star-input__star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-card);
+}
+
+.star-input__star:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* An empty star keeps the outline and loses the fill. */
+.star-input__star:not(.star-input__star--filled) path {
+  fill: none;
+}
