@@ -88,6 +88,7 @@ const searchBox = () => screen.getByRole('searchbox', { name: 'Search restaurant
 
 beforeEach(() => {
   getFilterOptions.mockReset()
+  window.history.replaceState(null, '')
 })
 
 describe('Search filter groups', () => {
@@ -251,7 +252,8 @@ describe('Search actions', () => {
 })
 
 describe('Search back arrow', () => {
-  it('goes back to the previous screen', async () => {
+  it('goes back in the browser history when an earlier entry exists', async () => {
+    window.history.replaceState({ idx: 2 }, '')
     await renderWithOptions(['/saved', '/search'], 1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
@@ -259,7 +261,8 @@ describe('Search back arrow', () => {
     expect(await screen.findByTestId('probe')).toHaveTextContent('/saved')
   })
 
-  it('falls back to Home when there is no history', async () => {
+  it('falls back to Home when the current entry is the first one', async () => {
+    window.history.replaceState({ idx: 0 }, '')
     await renderWithOptions()
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))

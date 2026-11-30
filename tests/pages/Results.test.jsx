@@ -61,6 +61,7 @@ function resultCards() {
 
 beforeEach(() => {
   searchRestaurants.mockReset()
+  window.history.replaceState(null, '')
 })
 
 describe('Results query from the URL', () => {
@@ -154,10 +155,13 @@ describe('Results paging', () => {
   })
 
   it('keeps the loaded results and offers Retry when Load more fails', async () => {
+    let resolveRetry
     searchRestaurants
       .mockResolvedValueOnce({ restaurants: firstPage, nextPage: 1 })
       .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce({ restaurants: secondPage, nextPage: null })
+      .mockImplementationOnce(() => new Promise((resolve) => {
+        resolveRetry = resolve
+      }))
 
     renderResults()
 
@@ -170,6 +174,13 @@ describe('Results paging', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading...')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await act(async () => {
+      resolveRetry({ restaurants: secondPage, nextPage: null })
+    })
 
     expect(await screen.findByText('Place 21')).toBeInTheDocument()
     expect(resultCards()).toHaveLength(25)
@@ -229,7 +240,8 @@ describe('Results header', () => {
     searchRestaurants.mockResolvedValue({ restaurants: [card(1, 'Ayam Gepuk')], nextPage: null })
   })
 
-  it('goes back to the previous screen', async () => {
+  it('goes back in the browser history when an earlier entry exists', async () => {
+    window.history.replaceState({ idx: 2 }, '')
     renderResults(['/search?q=ayam', '/results?q=ayam'])
 
     await screen.findByText('Ayam Gepuk')
@@ -238,7 +250,8 @@ describe('Results header', () => {
     expect(await screen.findByTestId('probe')).toHaveTextContent('/search?q=ayam')
   })
 
-  it('falls back to the search screen when there is no history', async () => {
+  it('falls back to the search screen when the current entry is the first one', async () => {
+    window.history.replaceState({ idx: 0 }, '')
     renderResults(['/results?q=ayam'])
 
     await screen.findByText('Ayam Gepuk')

@@ -123,6 +123,23 @@ test('a deep link with no history returns to the search screen', async ({ page }
   await expect(searchBox(page)).toBeVisible()
 })
 
+test('the back arrow returns Home after a deep-linked search was replaced', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('Sample Place 01')
+  await searchBox(page).press('Enter')
+  await expect(cards(page)).toHaveCount(1)
+
+  await page.goBack()
+
+  await expect(page).toHaveURL(/\/search\?q=Sample(%20|\+)Place(%20|\+)01$/)
+
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('img', { name: 'MANE?' })).toBeVisible()
+})
+
 test('tapping the search text opens the filter screen with the same filters', async ({ page }) => {
   await page.goto('/results?q=Sample%20Place%2001')
 

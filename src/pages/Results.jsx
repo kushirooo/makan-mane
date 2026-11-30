@@ -61,10 +61,11 @@ function Results() {
 
   const restaurants = uniqueRestaurants(data?.pages)
 
-  // A deep link has no entry to go back to, so it opens the filter screen instead.
+  // A replaced entry keeps idx 0, so count the browser history entries rather than
+  // looking at the location key. A deep link opens the filter screen instead.
   function goBack() {
-    if (location.key === 'default') navigate('/search', { replace: true })
-    else navigate(-1)
+    if (window.history.state?.idx > 0) navigate(-1)
+    else navigate('/search', { replace: true })
   }
 
   return (
@@ -108,11 +109,15 @@ function Results() {
             </ul>
 
             {isError && (
-              <ErrorState
-                className="results__state"
-                message="Something went wrong."
-                onRetry={() => fetchNextPage()}
-              />
+              isFetchingNextPage ? (
+                <p className="results__retrying" role="status">Loading...</p>
+              ) : (
+                <ErrorState
+                  className="results__state"
+                  message="Something went wrong."
+                  onRetry={() => fetchNextPage()}
+                />
+              )
             )}
 
             {hasNextPage && !isError && (

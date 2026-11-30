@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import Button from '../components/Button.jsx'
 import Chip from '../components/Chip.jsx'
 import ErrorState from '../components/ErrorState.jsx'
@@ -70,7 +70,6 @@ function ChipList({ chips, selected, onToggle }) {
 
 function Search() {
   const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams] = useSearchParams()
   const [initial] = useState(() => parseSearchParams(searchParams))
   const [text, setText] = useState(initial.text)
@@ -106,9 +105,10 @@ function Search() {
   }
 
   function goBack() {
-    // A deep link has no entry to go back to, so it opens Home.
-    if (location.key === 'default') navigate('/', { replace: true })
-    else navigate(-1)
+    // A replaced entry keeps idx 0, so count the browser history entries rather than
+    // looking at the location key. A deep link has no entry behind it, so it opens Home.
+    if (window.history.state?.idx > 0) navigate(-1)
+    else navigate('/', { replace: true })
   }
 
   function reset() {
