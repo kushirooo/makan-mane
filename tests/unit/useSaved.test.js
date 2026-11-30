@@ -148,6 +148,7 @@ describe('useSaved', () => {
     act(() => result.current.toggle('not-a-number'))
     act(() => result.current.toggle(undefined))
     act(() => result.current.toggle(null))
+    for (const odd of ['3.5', '1e2', '0x10', '-4', '0']) act(() => result.current.toggle(odd))
     act(() => result.current.remove([NaN, 'not-a-number']))
 
     expect(result.current.ids).toEqual([])

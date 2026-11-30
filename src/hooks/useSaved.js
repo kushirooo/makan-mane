@@ -16,10 +16,7 @@ const isNumber = value => typeof value === 'number' && Number.isFinite(value);
  */
 function toId(value) {
   if (isNumber(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const id = Number(value);
-    return Number.isFinite(id) ? id : null;
-  }
+  if (typeof value === 'string' && /^[1-9]\d*$/.test(value.trim())) return Number(value);
   return null;
 }
 
