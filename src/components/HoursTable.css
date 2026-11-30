@@ -1,0 +1,101 @@
+.hours-table {
+  display: block;
+}
+
+.hours-table__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  color: var(--maroon);
+  background: transparent;
+  border: 0;
+  text-align: left;
+}
+
+.hours-table__label {
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hours-table__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.hours-table__status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hours-table__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.hours-table__dot--open {
+  background: var(--open);
+}
+
+.hours-table__dot--closed {
+  background: rgba(122, 15, 20, 0.6);
+}
+
+.hours-table__chevron {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  transition: transform 150ms ease;
+}
+
+.hours-table__chevron--open {
+  transform: rotate(180deg);
+}
+
+.hours-table__panel {
+  padding: 0 16px 14px;
+}
+
+.hours-table__table {
+  width: 100%;
+  background: var(--cream);
+  border: 1.5px solid var(--maroon);
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.hours-table__table th,
+.hours-table__table td {
+  padding: 9px 12px;
+  color: var(--maroon);
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--maroon);
+}
+
+.hours-table__table th {
+  width: 40%;
+  font-weight: 500;
+}
+
+.hours-table__row--today th,
+.hours-table__row--today td {
+  background: rgba(122, 15, 20, 0.08);
+  font-weight: 700;
+}
