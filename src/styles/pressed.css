@@ -1,0 +1,76 @@
+/*
+ * Pressed feedback for every tappable control.
+ *
+ * Controls with a hard shadow move two pixels into a shorter shadow, the same way the
+ * primary button does. Flat controls get a short surface change instead. Only the
+ * :active state changes here, so no size or layout moves.
+ */
+
+/* One-pixel hard shadow. */
+.chip--selected:active,
+.detail-social:active {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+/* Large hard shadow. */
+.restaurant-card:active,
+.fortune-result:active,
+.search-bar--button:active,
+.detail-state__link:active,
+.reviews-state__link:active,
+.review-form-state__link:active,
+.menu-gallery__zoom-button:not([aria-disabled='true']):active {
+  box-shadow: var(--shadow-1);
+  transform: translate(2px, 2px);
+}
+
+/* Icon buttons whose shadow sits on the visible square inside the tap target. */
+.results__back:active .results__back-box,
+.reviews__back:active .reviews__back-box,
+.review-form__back:active .review-form__back-box,
+.menu-gallery__control:active .menu-gallery__control-visual,
+.menu-gallery__arrow:active .menu-gallery__control-visual,
+.fortune-modal__close:active .fortune-modal__close-visual {
+  box-shadow: var(--shadow-1);
+  transform: translate(2px, 2px);
+}
+
+/* Flat controls. */
+.chip:not(.chip--selected):active {
+  background: var(--cream);
+}
+
+.nav-bar__tab:active {
+  opacity: 0.75;
+}
+
+.nav-bar__fortune:active {
+  opacity: 0.8;
+}
+
+.star-input__star:active {
+  background: rgba(122, 15, 20, 0.1);
+}
+
+.menu-gallery__thumb:active {
+  opacity: 0.85;
+}
+
+.hours-table__toggle:active {
+  background: rgba(122, 15, 20, 0.06);
+}
+
+.search__back:active {
+  background: rgba(122, 15, 20, 0.1);
+}
+
+.search__more:active,
+.results__query:active,
+.detail-reviews__see-more:active {
+  opacity: 0.65;
+}
+
+.fortune-cylinder__button:active {
+  opacity: 0.85;
+}
