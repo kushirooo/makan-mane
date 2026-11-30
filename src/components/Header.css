@@ -1,0 +1,9 @@
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px 20px;
+  background: var(--cream);
+  border-bottom: var(--border);
+}

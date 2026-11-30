@@ -1,0 +1,34 @@
+.logo-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 18px 8px;
+  background: var(--yellow);
+  color: var(--maroon);
+  border: 2px solid var(--maroon);
+  border-radius: 13px;
+  box-shadow: var(--shadow-2);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.logo-bubble__mark {
+  color: var(--orange);
+}
+
+/* The tail is a rotated square: its lower edges carry the border, and its yellow
+   fill covers the banner border where it joins the bubble. */
+.logo-bubble::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: var(--yellow);
+  border-right: 2px solid var(--maroon);
+  border-bottom: 2px solid var(--maroon);
+  transform: rotate(45deg);
+}

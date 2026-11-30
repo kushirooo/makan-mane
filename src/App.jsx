@@ -1,6 +1,12 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import Home from './pages/Home.jsx'
 import { NotFound, Placeholder } from './pages/Skeleton.jsx'
+
+// The component gallery exists only in development; the production build drops it.
+const DevComponents = import.meta.env.DEV
+  ? lazy(() => import('./pages/DevComponents.jsx'))
+  : null
 
 function App() {
   return (
@@ -12,6 +18,16 @@ function App() {
       <Route path="/restaurant/:id/reviews" element={<Placeholder title="Reviews" />} />
       <Route path="/restaurant/:id/reviews/new" element={<Placeholder title="Add a Review" />} />
       <Route path="/saved" element={<Placeholder title="Saved" />} />
+      {DevComponents && (
+        <Route
+          path="/dev/components"
+          element={(
+            <Suspense fallback={null}>
+              <DevComponents />
+            </Suspense>
+          )}
+        />
+      )}
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

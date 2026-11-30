@@ -1,0 +1,23 @@
+:root {
+  --maroon: #7A0F14;
+  --yellow: #FFC93C;
+  --white: #FBFBFB;
+  --cream: #FFF3D6;
+  --orange: #FF6200;
+  --open: #34A853;
+  --border: 1.5px solid var(--maroon);
+  --shadow-1: 1px 1px 0 var(--maroon);
+  --shadow-2: 3px 3px 0 var(--maroon);
+  --radius-card: 12px;
+
+  /* Secondary text colours used by cards, search hints and review timestamps. */
+  --card-subtext: rgba(0, 0, 0, 0.6);
+  --search-hint: rgba(122, 15, 20, 0.6);
+  --timestamp: rgba(0, 0, 0, 0.45);
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-pill: 999px;
+  --border-thin: 1px solid var(--maroon);
+  --shadow-1-yellow: 1px 1px 0 var(--yellow);
+  --app-max-width: 430px;
+}

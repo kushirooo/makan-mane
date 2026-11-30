@@ -1,0 +1,25 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: var(--maroon);
+  background: var(--white);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chip--selected {
+  color: var(--yellow);
+  background: var(--maroon);
+  border-color: var(--yellow);
+  box-shadow: var(--shadow-1-yellow);
+  font-weight: 700;
+}
