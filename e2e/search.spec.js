@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ viewport: { width: 393, height: 852 } })
+
+const searchBox = (page) => page.getByRole('searchbox', { name: 'Search restaurants' })
+const submit = (page) => page.getByRole('button', { name: 'Search', exact: true })
+const cards = (page) => page.getByRole('list', { name: 'Results' }).getByRole('link')
+
+test('a chip and typed text find results, and the URL survives a reload', async ({ page }) => {
+  await page.goto('/search')
+
+  await page.getByRole('button', { name: 'Nasi Campur' }).click()
+  await searchBox(page).fill('sample place 01')
+  await submit(page).click()
+
+  await expect(page).toHaveURL(/\/results\?q=sample(%20|\+)place(%20|\+)01&food=1$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('sample place 01')
+  await expect(cards(page)).toHaveCount(1)
+  await expect(cards(page).first()).toContainText('Sample Place 01')
+
+  await page.reload()
+
+  await expect(cards(page)).toHaveCount(1)
+  await expect(cards(page).first()).toContainText('Sample Place 01')
+
+  await page.goBack()
+
+  await expect(page).toHaveURL(/\/search$/)
+  await expect(searchBox(page)).toBeVisible()
+})
+
+test('Reset clears the text and every chip', async ({ page }) => {
+  await page.goto('/search')
+
+  const chip = page.getByRole('button', { name: 'Tomyam' })
+  await chip.click()
+  await searchBox(page).fill('ayam')
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: 'Reset' }).click()
+
+  await expect(searchBox(page)).toHaveValue('')
+  await expect(chip).toHaveAttribute('aria-pressed', 'false')
+  await expect(page).toHaveURL(/\/search$/)
+})
+
+test('a nonsense search shows the empty message', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('zzzz nothing here')
+  await submit(page).click()
+
+  await expect(page.getByText('No places match.')).toBeVisible()
+})
+
+test('percent in the text matches as typed instead of matching everything', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('%')
+  await submit(page).click()
+
+  await expect(page).toHaveURL(/\/results\?q=%25$/)
+  await expect(page.getByText('No places match.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Results' })).toHaveCount(0)
+})
+
+test('underscore in the text matches as typed instead of matching one character', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('Sample_Place')
+  await submit(page).click()
+
+  await expect(page.getByText('No places match.')).toBeVisible()
+})
+
+test('an all-results search shows every seeded place and no Load more button', async ({ page }) => {
+  await page.goto('/results')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'All places' })).toBeVisible()
+  await expect(cards(page)).toHaveCount(19)
+  await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0)
+})
+
+test('a deep link with no history returns to the search screen', async ({ page }) => {
+  await page.goto('/results?q=Sample%20Place%2001')
+
+  await expect(cards(page)).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  await expect(page).toHaveURL(/\/search$/)
+  await expect(searchBox(page)).toBeVisible()
+})
+
+test('tapping the search text opens the filter screen with the same filters', async ({ page }) => {
+  await page.goto('/results?q=Sample%20Place%2001')
+
+  await expect(cards(page)).toHaveCount(1)
+
+  await page.getByRole('heading', { level: 1 }).getByRole('link').click()
+
+  await expect(page).toHaveURL(/\/search\?q=Sample%20Place%2001$/)
+  await expect(searchBox(page)).toHaveValue('Sample Place 01')
+})
