@@ -119,6 +119,25 @@ describe('routes', () => {
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
   })
 
+  it.each(['/', '/saved'])('%s shows the tab bar', (path) => {
+    renderApp(path)
+
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+  })
+
+  it.each([
+    '/search',
+    '/results',
+    '/restaurant/1',
+    '/restaurant/1/reviews',
+    '/restaurant/1/reviews/new',
+    '/not-a-real-page',
+  ])('%s hides the tab bar', (path) => {
+    renderApp(path)
+
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  })
+
   it('shows a not-found placeholder for an unknown path', () => {
     renderApp('/not-a-real-page')
 

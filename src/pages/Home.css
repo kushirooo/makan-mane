@@ -61,6 +61,10 @@
   scroll-snap-align: start;
 }
 
+.home__row > .skeleton {
+  flex: 0 0 auto;
+}
+
 .home__loading {
   display: flex;
   flex-direction: column;
