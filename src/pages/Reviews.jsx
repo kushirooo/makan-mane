@@ -209,11 +209,11 @@ export default function Reviews() {
 
       <main className="reviews__main">{body}</main>
 
-      <div className="reviews__bar">
+      <footer className="reviews__bar">
         <Link className="button button--primary reviews__add" to={`/restaurant/${numericId}/reviews/new`}>
           Add a Review
         </Link>
-      </div>
+      </footer>
     </div>
   )
 }

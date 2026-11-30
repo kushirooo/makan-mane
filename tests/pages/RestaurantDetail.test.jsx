@@ -166,7 +166,7 @@ describe('Restaurant detail content', () => {
 
     expect(screen.getByRole('img', { name: 'New, no reviews yet' })).toBeInTheDocument()
     expect(screen.getByText('No reviews yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See all reviews' })).toHaveAttribute('href', '/restaurant/1/reviews')
+    expect(screen.getByRole('link', { name: 'See more... reviews' })).toHaveAttribute('href', '/restaurant/1/reviews')
   })
 
   it('hides the last-checked line when last_verified is empty', async () => {
@@ -186,7 +186,7 @@ describe('Restaurant detail content', () => {
     renderDetail()
 
     await screen.findByRole('heading', { level: 1, name: 'Restoran Rafi' })
-    fireEvent.click(screen.getByRole('link', { name: 'See all reviews' }))
+    fireEvent.click(screen.getByRole('link', { name: 'See more... reviews' }))
 
     expect(await screen.findByText('Reviews screen')).toBeInTheDocument()
   })

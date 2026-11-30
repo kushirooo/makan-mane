@@ -8,10 +8,17 @@ import RatingPill from './RatingPill.jsx'
 import WalkPill from './WalkPill.jsx'
 import './RestaurantCard.css'
 
-export default function RestaurantCard({ restaurant, now = new Date(), variant = 'compact', className = '' }) {
+export default function RestaurantCard({
+  restaurant,
+  now = new Date(),
+  variant = 'compact',
+  headingLevel = 3,
+  className = '',
+}) {
   const [failedPath, setFailedPath] = useState(null)
   const src = imageUrl(restaurant.cover_image_path)
   const placeholder = !src || failedPath === restaurant.cover_image_path
+  const Heading = `h${headingLevel}`
 
   const details = [restaurant.primary_food_type, priceSigns(restaurant.price_level)].filter(Boolean).join(' ')
   const status = cardStatusText(openStatus(restaurant.hours, now))
@@ -40,7 +47,7 @@ export default function RestaurantCard({ restaurant, now = new Date(), variant =
       </div>
 
       <div className="restaurant-card__body">
-        <h3 className="restaurant-card__title">{restaurant.name}</h3>
+        <Heading className="restaurant-card__title">{restaurant.name}</Heading>
         {(details || status) && (
           <div className="restaurant-card__meta">
             {details && <span className="restaurant-card__meta-line">{details}</span>}

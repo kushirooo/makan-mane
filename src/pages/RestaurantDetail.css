@@ -92,6 +92,13 @@
   transform: translate(2px, 2px);
 }
 
+/* The hero buttons sit on a photo, so the focus ring uses the yellow brand colour and a
+   maroon inner edge to stay visible on light and dark images alike. */
+.detail-hero__button:focus-visible {
+  outline-color: var(--yellow);
+  box-shadow: 0 0 0 2px var(--maroon);
+}
+
 .detail-save__icon--filled {
   fill: var(--maroon);
 }

@@ -10,10 +10,11 @@
   --shadow-2: 3px 3px 0 var(--maroon);
   --radius-card: 12px;
 
-  /* Secondary text colours used by cards, search hints and review timestamps. */
+  /* Secondary text colours used by cards, search hints and review timestamps. The hint and
+     timestamp alphas keep their look while reaching AA on cream and white. */
   --card-subtext: rgba(0, 0, 0, 0.6);
-  --search-hint: rgba(122, 15, 20, 0.6);
-  --timestamp: rgba(0, 0, 0, 0.45);
+  --search-hint: rgba(122, 15, 20, 0.68);
+  --timestamp: rgba(0, 0, 0, 0.55);
 
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --radius-pill: 999px;

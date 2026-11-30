@@ -341,14 +341,14 @@ export default function RestaurantDetail({ now: fixedNow }) {
             <Link
               className="detail-reviews__see-more"
               to={`/restaurant/${restaurant.id}/reviews`}
-              aria-label="See all reviews"
+              aria-label="See more... reviews"
             >
               see more...
             </Link>
           </div>
 
           {latestReviews.length > 0 ? (
-            <ul className="detail-reviews__list" aria-label="Latest reviews">
+            <ul className="detail-reviews__list" aria-label="Latest reviews" tabIndex={0}>
               {latestReviews.map((review) => (
                 <li className="detail-review" key={review.id}>
                   <div className="detail-review__top">
