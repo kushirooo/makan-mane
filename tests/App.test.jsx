@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App.jsx'
 import {
@@ -12,6 +12,9 @@ import {
   getReviewStats,
   searchRestaurants,
 } from '../src/lib/queries.js'
+
+// jsdom has no canvas, so the fortune animation is replaced by an empty stub.
+vi.mock('lottie-react', () => ({ Lottie: () => null }))
 
 // Keep the real query module so the cards and the search bar work, and stub only the
 // requests these routes make. These tests never reach the network.
@@ -258,5 +261,44 @@ describe('routes', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getByText('That page does not exist.')).toBeInTheDocument()
+  })
+})
+
+describe('fortune popup', () => {
+  it.each(['/', '/saved'])('opens from the tab bar on %s and closes on Escape', async (path) => {
+    getHome.mockReturnValue(new Promise(() => {}))
+    renderApp(path)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Roll for a place' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('closes when the route changes', async () => {
+    getHome.mockReturnValue(new Promise(() => {}))
+    let go
+    function Go() {
+      go = useNavigate()
+      return null
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/']}>
+          <App />
+          <Go />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Roll for a place' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+    act(() => go('/saved'))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

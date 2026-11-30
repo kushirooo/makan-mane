@@ -1,0 +1,161 @@
+.fortune-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: rgba(20, 4, 5, 0.6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.fortune-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 360px);
+  margin: auto;
+  padding: 36px 16px 20px;
+  color: var(--maroon);
+  background: var(--cream);
+  border: 2px solid var(--maroon);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+}
+
+/* The button looks 36 px square; the padding around it makes the tap area 44 px. */
+.fortune-modal__close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.fortune-modal__close-visual {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--maroon);
+  background: var(--white);
+  border: var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-2);
+}
+
+.fortune-modal__outcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.fortune-modal__message {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.fortune-modal__pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fortune-modal__pill {
+  gap: 6px;
+}
+
+.fortune-modal__heart {
+  flex: none;
+}
+
+.fortune-modal__pill.chip--selected .fortune-modal__heart {
+  fill: currentColor;
+}
+
+.fortune-modal__pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fortune-result {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  overflow: hidden;
+  color: var(--maroon);
+  background: var(--white);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+  text-decoration: none;
+}
+
+.fortune-result__photo {
+  flex: none;
+  width: 96px;
+  min-height: 84px;
+  background: rgba(122, 15, 20, 0.1);
+}
+
+.fortune-result__image,
+.fortune-result__placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fortune-result__image {
+  object-fit: cover;
+}
+
+.fortune-result__placeholder {
+  background: rgba(122, 15, 20, 0.12);
+}
+
+.fortune-result__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 12px 8px 0;
+}
+
+.fortune-result__title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fortune-result__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fortune-result__price {
+  color: var(--card-subtext);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+}
