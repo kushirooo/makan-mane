@@ -5,7 +5,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  reporter: 'html',
+  // The end-to-end tests seed rows and share one database, so CI keeps the pool small.
+  workers: process.env.CI ? 2 : undefined,
+  reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',

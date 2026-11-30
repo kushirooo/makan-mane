@@ -3,6 +3,7 @@
 @import '@fontsource/inter/700.css';
 @import '@fontsource/inter/400-italic.css';
 @import './tokens.css';
+@import './pressed.css';
 
 *,
 *::before,

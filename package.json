@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:contract": "sh tests/contract/run.sh",
     "test:supabase": "sh scripts/test-supabase.sh",
+    "icons": "node scripts/generate-icons.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {
