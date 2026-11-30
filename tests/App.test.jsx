@@ -3,7 +3,15 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App.jsx'
-import { getFilterOptions, getHome, getRestaurant, searchRestaurants } from '../src/lib/queries.js'
+import {
+  addReview,
+  getFilterOptions,
+  getHome,
+  getRestaurant,
+  getReviews,
+  getReviewStats,
+  searchRestaurants,
+} from '../src/lib/queries.js'
 
 // Keep the real query module so the cards and the search bar work, and stub only the
 // requests these routes make. These tests never reach the network.
@@ -14,6 +22,9 @@ vi.mock('../src/lib/queries.js', async (importOriginal) => {
     getHome: vi.fn(),
     getFilterOptions: vi.fn(),
     getRestaurant: vi.fn(),
+    getReviews: vi.fn(),
+    getReviewStats: vi.fn(),
+    addReview: vi.fn(),
     searchRestaurants: vi.fn(),
   }
 })
@@ -60,10 +71,15 @@ beforeEach(() => {
   getHome.mockReset()
   getFilterOptions.mockReset()
   getRestaurant.mockReset()
+  getReviews.mockReset()
+  getReviewStats.mockReset()
+  addReview.mockReset()
   searchRestaurants.mockReset()
   // The route tests that only check the tab bar never need these to settle.
   getFilterOptions.mockReturnValue(new Promise(() => {}))
   getRestaurant.mockReturnValue(new Promise(() => {}))
+  getReviews.mockReturnValue(new Promise(() => {}))
+  getReviewStats.mockReturnValue(new Promise(() => {}))
   searchRestaurants.mockReturnValue(new Promise(() => {}))
 })
 
@@ -119,13 +135,56 @@ describe('home route', () => {
 })
 
 describe('routes', () => {
-  it.each([
-    ['/restaurant/1/reviews', 'Reviews'],
-    ['/restaurant/1/reviews/new', 'Add a Review'],
-  ])('%s renders its placeholder screen', (path, title) => {
-    renderApp(path)
+  it('renders the reviews screen with the breakdown and the feed', async () => {
+    getRestaurant.mockResolvedValue(card(1, 'Restoran Satu'))
+    getReviewStats.mockResolvedValue({
+      review_count: 1, rating_avg: 5, count_1: 0, count_2: 0, count_3: 0, count_4: 0, count_5: 1,
+    })
+    getReviews.mockResolvedValue({
+      reviews: [{ id: 1, username: 'Aina', rating: 5, body: 'Sedap.', created_at: '2026-11-26T20:00:00+00:00' }],
+      nextPage: null,
+    })
 
-    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    renderApp('/restaurant/1/reviews')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Reviews' })).toBeInTheDocument()
+    expect(await screen.findByText('Sedap.')).toBeInTheDocument()
+    expect(screen.getByText('27/11/2026')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Rating breakdown' })).toBeInTheDocument()
+    expect(getReviews).toHaveBeenCalledWith(1, 0)
+    expect(getReviewStats).toHaveBeenCalledWith(1)
+    expect(screen.getByRole('link', { name: 'Add a Review' })).toHaveAttribute('href', '/restaurant/1/reviews/new')
+  })
+
+  it('opens the review form from the reviews screen', async () => {
+    getRestaurant.mockResolvedValue(card(1, 'Restoran Satu'))
+    getReviewStats.mockResolvedValue({
+      review_count: 0, rating_avg: null, count_1: 0, count_2: 0, count_3: 0, count_4: 0, count_5: 0,
+    })
+    getReviews.mockResolvedValue({ reviews: [], nextPage: null })
+
+    renderApp('/restaurant/1/reviews')
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Add a Review' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Add a Review' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+  })
+
+  it('renders the review form and sends a review through addReview', async () => {
+    addReview.mockResolvedValue(undefined)
+
+    renderApp('/restaurant/1/reviews/new')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Add a Review' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('radio', { name: '5 stars' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    expect(await screen.findByText('Thanks. Your review appears after we check it.')).toBeInTheDocument()
+    expect(addReview).toHaveBeenCalledWith({ restaurantId: 1, username: '', rating: 5, body: '' })
+    expect(getReviews).not.toHaveBeenCalled()
+    expect(getReviewStats).not.toHaveBeenCalled()
   })
 
   it('renders the restaurant detail screen for an id', async () => {

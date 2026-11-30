@@ -4,9 +4,11 @@ import TabLayout from './components/TabLayout.jsx'
 import Home from './pages/Home.jsx'
 import RestaurantDetail from './pages/RestaurantDetail.jsx'
 import Results from './pages/Results.jsx'
+import ReviewForm from './pages/ReviewForm.jsx'
+import Reviews from './pages/Reviews.jsx'
 import Saved from './pages/Saved.jsx'
 import Search from './pages/Search.jsx'
-import { NotFound, Placeholder } from './pages/Skeleton.jsx'
+import { NotFound } from './pages/Skeleton.jsx'
 
 // The component gallery exists only in development; the production build drops it.
 const DevComponents = import.meta.env.DEV
@@ -23,8 +25,8 @@ function App() {
       <Route path="/search" element={<Search />} />
       <Route path="/results" element={<Results />} />
       <Route path="/restaurant/:id" element={<RestaurantDetail />} />
-      <Route path="/restaurant/:id/reviews" element={<Placeholder title="Reviews" />} />
-      <Route path="/restaurant/:id/reviews/new" element={<Placeholder title="Add a Review" />} />
+      <Route path="/restaurant/:id/reviews" element={<Reviews />} />
+      <Route path="/restaurant/:id/reviews/new" element={<ReviewForm />} />
       {DevComponents && (
         <Route
           path="/dev/components"
