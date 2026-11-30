@@ -152,6 +152,50 @@ describe('Results paging', () => {
     expect(await screen.findByText('Place 21')).toBeInTheDocument()
     expect(resultCards()).toHaveLength(21)
   })
+
+  it('keeps the loaded results and offers Retry when Load more fails', async () => {
+    searchRestaurants
+      .mockResolvedValueOnce({ restaurants: firstPage, nextPage: 1 })
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ restaurants: secondPage, nextPage: null })
+
+    renderResults()
+
+    await screen.findByText('Place 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Something went wrong.')
+    expect(resultCards()).toHaveLength(20)
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText('Place 21')).toBeInTheDocument()
+    expect(resultCards()).toHaveLength(25)
+    expect(searchRestaurants).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not repeat a restaurant that comes back on a later page', async () => {
+    searchRestaurants
+      .mockResolvedValueOnce({
+        restaurants: [card(1, 'Place 1'), card(2, 'Place 2'), card(3, 'Place 3')],
+        nextPage: 1,
+      })
+      .mockResolvedValueOnce({
+        restaurants: [card(3, 'Place 3'), card(4, 'Place 4')],
+        nextPage: null,
+      })
+
+    renderResults()
+
+    await screen.findByText('Place 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+
+    expect(await screen.findByText('Place 4')).toBeInTheDocument()
+    expect(resultCards()).toHaveLength(4)
+    expect(screen.getAllByText('Place 3')).toHaveLength(1)
+  })
 })
 
 describe('Results loading and errors', () => {

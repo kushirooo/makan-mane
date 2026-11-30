@@ -41,9 +41,17 @@ async function run(query, options) {
   return data;
 }
 
-/** Postgres LIKE treats \ % _ as special. Escape them so the text matches as typed. */
+/**
+ * Postgres LIKE treats \ % _ as special, and a star is only special to PostgREST. Escape
+ * all four so the text matches as typed inside a LIKE pattern.
+ */
 export function escapeLike(text) {
-  return text.replace(/[\\%_]/g, '\\$&');
+  return text.replace(/[\\%_*]/g, '\\$&');
+}
+
+/** Postgres regular expressions have more special characters than LIKE does. */
+export function escapeRegex(text) {
+  return text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 }
 
 export function imageUrl(path) {
@@ -77,7 +85,14 @@ export async function getFilterOptions() {
 export async function searchRestaurants({ text = '', foodTypeIds = [], locationIds = [], priceLevels = [], page = 0 } = {}) {
   let query = supabase.from('restaurant_cards').select(CARD);
   const trimmed = text.trim();
-  if (trimmed) query = query.ilike('name', `%${escapeLike(trimmed)}%`);
+  if (trimmed) {
+    // PostgREST rewrites every * to % before Postgres sees a like/ilike pattern, so a
+    // star cannot be escaped there. Text with a star uses the case-insensitive regex
+    // operator instead, where escaping does make it literal.
+    query = trimmed.includes('*')
+      ? query.regexIMatch('name', escapeRegex(trimmed))
+      : query.ilike('name', `%${escapeLike(trimmed)}%`);
+  }
   if (foodTypeIds.length) query = query.overlaps('food_type_ids', foodTypeIds);
   if (locationIds.length) query = query.in('location_id', locationIds);
   if (priceLevels.length) query = query.in('price_level', priceLevels);

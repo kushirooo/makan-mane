@@ -9,6 +9,20 @@ import './Results.css'
 
 const LOADING_CARDS = 6
 
+/** Pages can overlap when rows move between requests, so keep the first copy of each id. */
+function uniqueRestaurants(pages = []) {
+  const seen = new Set()
+  const restaurants = []
+  for (const page of pages) {
+    for (const restaurant of page.restaurants) {
+      if (seen.has(restaurant.id)) continue
+      seen.add(restaurant.id)
+      restaurants.push(restaurant)
+    }
+  }
+  return restaurants
+}
+
 function BackArrow() {
   return (
     <svg
@@ -45,7 +59,7 @@ function Results() {
     isFetchingNextPage,
   } = useSearchResults(filters)
 
-  const restaurants = data?.pages.flatMap((page) => page.restaurants) ?? []
+  const restaurants = uniqueRestaurants(data?.pages)
 
   // A deep link has no entry to go back to, so it opens the filter screen instead.
   function goBack() {
@@ -93,7 +107,15 @@ function Results() {
               ))}
             </ul>
 
-            {hasNextPage && (
+            {isError && (
+              <ErrorState
+                className="results__state"
+                message="Something went wrong."
+                onRetry={() => fetchNextPage()}
+              />
+            )}
+
+            {hasNextPage && !isError && (
               <div className="results__more">
                 <Button onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
                   {isFetchingNextPage ? 'Loading...' : 'Load more'}

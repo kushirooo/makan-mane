@@ -25,8 +25,20 @@ test('a chip and typed text find results, and the URL survives a reload', async 
 
   await page.goBack()
 
-  await expect(page).toHaveURL(/\/search$/)
-  await expect(searchBox(page)).toBeVisible()
+  await expect(page).toHaveURL(/\/search\?q=sample(%20|\+)place(%20|\+)01&food=1$/)
+  await expect(searchBox(page)).toHaveValue('sample place 01')
+  await expect(page.getByRole('button', { name: 'Nasi Campur' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Enter in the search input submits the form', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('Sample Place 02')
+  await searchBox(page).press('Enter')
+
+  await expect(page).toHaveURL(/\/results\?q=Sample(%20|\+)Place(%20|\+)02$/)
+  await expect(cards(page)).toHaveCount(1)
+  await expect(cards(page).first()).toContainText('Sample Place 02')
 })
 
 test('Reset clears the text and every chip', async ({ page }) => {
@@ -68,6 +80,25 @@ test('underscore in the text matches as typed instead of matching one character'
   await page.goto('/search')
 
   await searchBox(page).fill('Sample_Place')
+  await submit(page).click()
+
+  await expect(page.getByText('No places match.')).toBeVisible()
+})
+
+test('asterisk in the text matches as typed instead of matching everything', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('*')
+  await submit(page).click()
+
+  await expect(page.getByText('No places match.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Results' })).toHaveCount(0)
+})
+
+test('an asterisk inside the text matches as typed', async ({ page }) => {
+  await page.goto('/search')
+
+  await searchBox(page).fill('Sample*01')
   await submit(page).click()
 
   await expect(page.getByText('No places match.')).toBeVisible()

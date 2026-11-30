@@ -38,6 +38,28 @@ describe('parseSearchParams', () => {
   it('ignores values that are not positive whole numbers and removes duplicates', () => {
     expect(parseSearchParams('?food=1,x,2,-1,1.5,1').foodTypeIds).toEqual([1, 2])
   })
+
+  it('keeps only safe positive integers', () => {
+    expect(parseSearchParams('?food=0,-1,1.5,9007199254740993,9007199254740991').foodTypeIds)
+      .toEqual([9007199254740991])
+  })
+
+  it('keeps at most 50 ids in a group after removing duplicates', () => {
+    const ids = Array.from({ length: 60 }, (_, index) => index + 1)
+
+    expect(parseSearchParams(`?loc=${ids.join(',')}`).locationIds).toEqual(ids.slice(0, 50))
+    expect(parseSearchParams(`?loc=${[1, 1, ...ids].join(',')}`).locationIds).toEqual(ids.slice(0, 50))
+  })
+
+  it('keeps only price levels 1 to 4', () => {
+    expect(parseSearchParams('?price=0,1,2,3,4,5,99').priceLevels).toEqual([1, 2, 3, 4])
+  })
+
+  it('trims the text and caps it at 100 code points', () => {
+    expect(parseSearchParams(`?q=${'a'.repeat(120)}`).text).toBe('a'.repeat(100))
+    expect(parseSearchParams(`?q=%20${'a'.repeat(120)}%20`).text).toBe('a'.repeat(100))
+    expect([...parseSearchParams(`?q=${'😀'.repeat(120)}`).text]).toHaveLength(100)
+  })
 })
 
 describe('buildSearchParams', () => {

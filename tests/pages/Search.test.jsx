@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Search from '../../src/pages/Search.jsx'
 import { getFilterOptions } from '../../src/lib/queries.js'
@@ -47,31 +47,40 @@ const locations = [
 
 const options = { foodTypes, locations }
 
-function ResultsProbe() {
+function LocationProbe() {
   const { pathname, search } = useLocation()
-  return <p data-testid="probe">{`${pathname}${search}`}</p>
+  const navigate = useNavigate()
+  return (
+    <div>
+      <p data-testid="probe">{`${pathname}${search}`}</p>
+      <button type="button" onClick={() => navigate(-1)}>Go back</button>
+    </div>
+  )
 }
 
-function renderSearch(path = '/search') {
+function renderSearch(path = '/search', initialIndex) {
+  const entries = Array.isArray(path) ? path : [path]
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={entries} initialIndex={initialIndex}>
         <Routes>
+          <Route path="/" element={<LocationProbe />} />
+          <Route path="/saved" element={<LocationProbe />} />
           <Route path="/search" element={<Search />} />
-          <Route path="/results" element={<ResultsProbe />} />
+          <Route path="/results" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
 }
 
-async function renderWithOptions(path = '/search') {
+async function renderWithOptions(path = '/search', initialIndex) {
   getFilterOptions.mockResolvedValue(options)
-  renderSearch(path)
+  renderSearch(path, initialIndex)
   await screen.findByRole('button', { name: 'Nasi Campur' })
 }
 
@@ -206,11 +215,11 @@ describe('Search actions', () => {
       .toHaveTextContent('/results?q=nasi&food=3,4&loc=1&price=1')
   })
 
-  it('searches on Enter', async () => {
+  it('submits the search form', async () => {
     await renderWithOptions()
 
     fireEvent.change(searchBox(), { target: { value: 'tomyam' } })
-    fireEvent.keyDown(searchBox(), { key: 'Enter' })
+    fireEvent.submit(screen.getByRole('search', { name: 'Search and filter' }))
 
     expect(await screen.findByTestId('probe')).toHaveTextContent('/results?q=tomyam')
   })
@@ -223,6 +232,40 @@ describe('Search actions', () => {
     const probe = await screen.findByTestId('probe')
     expect(probe).toHaveTextContent('/results')
     expect(probe.textContent).toBe('/results')
+  })
+
+  it('keeps the typed text and the selected chips when the user goes back from results', async () => {
+    await renderWithOptions()
+
+    fireEvent.change(searchBox(), { target: { value: 'ayam' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Tomyam' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByTestId('probe')).toHaveTextContent('/results?q=ayam&food=3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+
+    expect(await screen.findByRole('searchbox', { name: 'Search restaurants' })).toHaveValue('ayam')
+    expect(screen.getByRole('button', { name: 'Tomyam' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('Search back arrow', () => {
+  it('goes back to the previous screen', async () => {
+    await renderWithOptions(['/saved', '/search'], 1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(await screen.findByTestId('probe')).toHaveTextContent('/saved')
+  })
+
+  it('falls back to Home when there is no history', async () => {
+    await renderWithOptions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+    const probe = await screen.findByTestId('probe')
+    expect(probe.textContent).toBe('/')
   })
 })
 

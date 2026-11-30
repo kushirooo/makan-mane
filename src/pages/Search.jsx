@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import Button from '../components/Button.jsx'
 import Chip from '../components/Chip.jsx'
 import ErrorState from '../components/ErrorState.jsx'
@@ -70,6 +70,7 @@ function ChipList({ chips, selected, onToggle }) {
 
 function Search() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const [initial] = useState(() => parseSearchParams(searchParams))
   const [text, setText] = useState(initial.text)
@@ -94,6 +95,8 @@ function Search() {
 
   function goToResults() {
     const query = buildSearchParams({ text, foodTypeIds, locationIds, priceLevels })
+    // Keep the filled form in this history entry, so Back from the results restores it.
+    navigate(query ? `/search?${query}` : '/search', { replace: true })
     navigate(query ? `/results?${query}` : '/results')
   }
 
@@ -102,10 +105,10 @@ function Search() {
     goToResults()
   }
 
-  function handleKeyDown(event) {
-    if (event.key !== 'Enter') return
-    event.preventDefault()
-    goToResults()
+  function goBack() {
+    // A deep link has no entry to go back to, so it opens Home.
+    if (location.key === 'default') navigate('/', { replace: true })
+    else navigate(-1)
   }
 
   function reset() {
@@ -132,7 +135,7 @@ function Search() {
             <button
               type="button"
               className="search__back"
-              onClick={() => navigate(-1)}
+              onClick={goBack}
               aria-label="Back"
             >
               <BackArrow />
@@ -144,7 +147,6 @@ function Search() {
               ariaLabel="Search restaurants"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              onKeyDown={handleKeyDown}
               enterKeyHint="search"
             />
           </div>

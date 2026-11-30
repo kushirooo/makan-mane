@@ -69,13 +69,16 @@ test('results: filters combine with AND across groups and OR inside a group', as
   assert.ok(both.restaurants.every(r => r.price_level === 2 && r.location_id !== 3))
 })
 
-test('results: text matches name only, ignores case, and % _ \\ match as typed', async () => {
+test('results: text matches name only, ignores case, and % _ \\ * match as typed', async () => {
   assert.deepEqual((await api.searchRestaurants({ text: '  kedai 0' })).restaurants.length, 9)
   assert.deepEqual((await api.searchRestaurants({ text: '100%' })).restaurants.map(r => r.name), ['Kafe 100% Sedap'])
   assert.deepEqual((await api.searchRestaurants({ text: 'nasi_lemak' })).restaurants.map(r => r.name), ['Nasi_Lemak Corner'])
   assert.deepEqual((await api.searchRestaurants({ text: 'kedai_0' })).restaurants, [], '_ is not a wildcard')
   assert.deepEqual((await api.searchRestaurants({ text: '%' })).restaurants.map(r => r.name), ['Kafe 100% Sedap'], '% is not a wildcard')
   assert.deepEqual((await api.searchRestaurants({ text: 'a\\b' })).restaurants, [])
+  assert.deepEqual((await api.searchRestaurants({ text: '*' })).restaurants, [], '* is not a wildcard')
+  assert.deepEqual((await api.searchRestaurants({ text: 'Kedai*01' })).restaurants, [], '* inside the text is not a wildcard')
+  assert.deepEqual((await api.searchRestaurants({ text: 'Sample*01' })).restaurants, [], '* matches as typed and no name contains it')
   assert.deepEqual((await api.searchRestaurants({ text: 'Nasi Campur' })).restaurants, [], 'food type names are not searched')
 })
 
