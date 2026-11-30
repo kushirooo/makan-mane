@@ -1,0 +1,20 @@
+import { Route, Routes } from 'react-router'
+import Home from './pages/Home.jsx'
+import { NotFound, Placeholder } from './pages/Skeleton.jsx'
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/search" element={<Placeholder title="Search and Filter" />} />
+      <Route path="/results" element={<Placeholder title="Results" />} />
+      <Route path="/restaurant/:id" element={<Placeholder title="Restaurant detail" />} />
+      <Route path="/restaurant/:id/reviews" element={<Placeholder title="Reviews" />} />
+      <Route path="/restaurant/:id/reviews/new" element={<Placeholder title="Add a Review" />} />
+      <Route path="/saved" element={<Placeholder title="Saved" />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
+
+export default App
