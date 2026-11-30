@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { dietaryText, priceLabel } from '../components/format.js'
@@ -145,17 +145,27 @@ function Loading() {
 }
 
 /** One restaurant. `now` is injectable so the open status can be checked at a fixed time. */
-export default function RestaurantDetail({ now = new Date() }) {
+export default function RestaurantDetail({ now: fixedNow }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const { isSaved, toggle } = useSaved()
   const [failedCover, setFailedCover] = useState(null)
+  const [tickerNow, setTickerNow] = useState(() => new Date())
 
   const numericId = useMemo(() => {
     if (typeof id !== 'string' || !/^\d+$/.test(id)) return null
     const value = Number(id)
     return Number.isSafeInteger(value) ? value : null
   }, [id])
+
+  // A tab left open should not keep showing yesterday's open status.
+  useEffect(() => {
+    if (fixedNow || numericId === null) return undefined
+    const timer = setInterval(() => setTickerNow(new Date()), 60_000)
+    return () => clearInterval(timer)
+  }, [fixedNow, numericId])
+
+  const now = fixedNow ?? tickerNow
 
   const { data: restaurant, isPending, isError, refetch } = useQuery({
     queryKey: ['restaurant', numericId],
@@ -261,7 +271,7 @@ export default function RestaurantDetail({ now = new Date() }) {
         </section>
 
         <section className="detail-logistics" data-block="logistics">
-          {(locationName || restaurant.address || restaurant.walking_minutes != null || mapsHref || wazeHref) && (
+          {(locationName || restaurant.address || mapsHref || wazeHref) && (
             <div className="detail-location">
               <div className="detail-location__text">
                 {(locationName || restaurant.address) && (
@@ -272,9 +282,6 @@ export default function RestaurantDetail({ now = new Date() }) {
                 <div className="detail-location__lines">
                   {locationName && <span className="detail-location__name">{locationName}</span>}
                   {restaurant.address && <span className="detail-location__address">{restaurant.address}</span>}
-                  {restaurant.walking_minutes != null && (
-                    <span className="detail-location__walk">{restaurant.walking_minutes} min walk</span>
-                  )}
                 </div>
               </div>
 
@@ -339,16 +346,6 @@ export default function RestaurantDetail({ now = new Date() }) {
               see more...
             </Link>
           </div>
-
-          {stats.review_count > 0 && stats.rating_avg != null && (
-            <p className="detail-reviews__summary">
-              <StarIcon size={14} className="detail-reviews__summary-star" />
-              <span className="detail-reviews__score">{Number(stats.rating_avg).toFixed(1)}</span>
-              <span className="detail-reviews__count">
-                {stats.review_count} {stats.review_count === 1 ? 'review' : 'reviews'}
-              </span>
-            </p>
-          )}
 
           {latestReviews.length > 0 ? (
             <ul className="detail-reviews__list" aria-label="Latest reviews">

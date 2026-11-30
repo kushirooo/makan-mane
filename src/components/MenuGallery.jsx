@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { imageUrl } from '../lib/queries.js'
 import '../styles/index.css'
 import './MenuGallery.css'
@@ -57,8 +58,8 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
     setScale((current) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, current + delta)))
   }, [])
 
-  // Focus the first control when the viewer opens, keep Tab inside it, and give focus back
-  // to whatever opened it when the viewer closes.
+  // Focus the first control when the viewer opens, keep Tab inside it, hide the page behind
+  // it, and give focus back to whatever opened it when the viewer closes.
   useEffect(() => {
     if (!open) return
 
@@ -66,7 +67,19 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
     const previous = triggerRef.current ?? document.activeElement
     const buttons = () => [...dialog.querySelectorAll('button')].filter((button) => !button.disabled)
     const previousOverflow = document.body.style.overflow
+    const hiddenSiblings = [...document.body.children]
+      .filter((element) => element !== dialog)
+      .map((element) => ({
+        element,
+        inert: element.hasAttribute('inert'),
+        ariaHidden: element.getAttribute('aria-hidden'),
+      }))
+
     document.body.style.overflow = 'hidden'
+    for (const { element } of hiddenSiblings) {
+      element.setAttribute('inert', '')
+      element.setAttribute('aria-hidden', 'true')
+    }
 
     buttons()[0]?.focus()
 
@@ -81,7 +94,10 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
       if (focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault()
+        first.focus()
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault()
         last.focus()
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -93,6 +109,11 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      for (const { element, inert, ariaHidden } of hiddenSiblings) {
+        if (!inert) element.removeAttribute('inert')
+        if (ariaHidden === null) element.removeAttribute('aria-hidden')
+        else element.setAttribute('aria-hidden', ariaHidden)
+      }
       document.body.style.overflow = previousOverflow
       previous?.focus?.()
     }
@@ -136,7 +157,7 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
         })}
       </ul>
 
-      {open && (
+      {open && createPortal(
         <div
           className="menu-gallery__viewer"
           role="dialog"
@@ -156,6 +177,39 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
           </div>
 
           <div className="menu-gallery__stage">
+            <div className="menu-gallery__pane">
+              {currentSrc && !failedPaths[current.image_path] ? (
+                <img
+                  className="menu-gallery__image"
+                  src={currentSrc}
+                  alt={`Menu photo ${index + 1} of ${images.length}`}
+                  style={scale > MIN_SCALE
+                    ? { width: `${scale * 100}%`, height: 'auto', maxHeight: 'none' }
+                    : { width: '100%', height: '100%' }}
+                  draggable="false"
+                  onError={() => markFailed(current.image_path)}
+                  onDoubleClick={() => setScale((value) => (value > MIN_SCALE ? MIN_SCALE : 2))}
+                  onTouchStart={(event) => {
+                    touchStart.current = event.touches?.[0]?.clientX ?? null
+                  }}
+                  onTouchEnd={(event) => {
+                    const start = touchStart.current
+                    const end = event.changedTouches?.[0]?.clientX
+                    touchStart.current = null
+                    if (scale > MIN_SCALE) return
+                    if (start == null || end == null || Math.abs(end - start) < SWIPE_DISTANCE) return
+                    step(end < start ? 1 : -1)
+                  }}
+                />
+              ) : (
+                <div
+                  className="menu-gallery__image-placeholder"
+                  role="img"
+                  aria-label={`Menu photo ${index + 1} of ${images.length}`}
+                />
+              )}
+            </div>
+
             <button
               type="button"
               className="menu-gallery__arrow menu-gallery__arrow--left"
@@ -166,34 +220,6 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
                 <ArrowIcon direction="left" />
               </span>
             </button>
-
-            {currentSrc && !failedPaths[current.image_path] ? (
-              <img
-                className="menu-gallery__image"
-                src={currentSrc}
-                alt={`Menu photo ${index + 1} of ${images.length}`}
-                style={{ transform: `scale(${scale})` }}
-                draggable="false"
-                onError={() => markFailed(current.image_path)}
-                onDoubleClick={() => setScale((value) => (value > MIN_SCALE ? MIN_SCALE : 2))}
-                onTouchStart={(event) => {
-                  touchStart.current = event.touches?.[0]?.clientX ?? null
-                }}
-                onTouchEnd={(event) => {
-                  const start = touchStart.current
-                  const end = event.changedTouches?.[0]?.clientX
-                  touchStart.current = null
-                  if (start == null || end == null || Math.abs(end - start) < SWIPE_DISTANCE) return
-                  step(end < start ? 1 : -1)
-                }}
-              />
-            ) : (
-              <div
-                className="menu-gallery__image-placeholder"
-                role="img"
-                aria-label={`Menu photo ${index + 1} of ${images.length}`}
-              />
-            )}
 
             <button
               type="button"
@@ -212,7 +238,7 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
               type="button"
               className="menu-gallery__zoom-button"
               aria-label="Zoom out"
-              disabled={scale <= MIN_SCALE}
+              aria-disabled={scale <= MIN_SCALE}
               onClick={() => zoom(-STEP)}
             >
               −
@@ -221,13 +247,14 @@ export default function MenuGallery({ images = [], name = 'Restaurant', classNam
               type="button"
               className="menu-gallery__zoom-button"
               aria-label="Zoom in"
-              disabled={scale >= MAX_SCALE}
+              aria-disabled={scale >= MAX_SCALE}
               onClick={() => zoom(STEP)}
             >
               +
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import MenuGallery from '../../src/components/MenuGallery.jsx'
 
 const IMAGES = [
@@ -9,15 +9,19 @@ const IMAGES = [
 ]
 
 function openViewer(index = 0) {
-  render(<MenuGallery images={IMAGES} name="Restoran Rafi" />)
+  const view = render(<MenuGallery images={IMAGES} name="Restoran Rafi" />)
 
   const thumbnails = screen.getAllByRole('button', { name: /Open menu photo/ })
   const thumbnail = thumbnails[index]
   thumbnail.focus()
   fireEvent.click(thumbnail)
 
-  return { thumbnails, thumbnail, dialog: screen.getByRole('dialog') }
+  return { ...view, thumbnails, thumbnail, dialog: screen.getByRole('dialog') }
 }
+
+afterEach(() => {
+  document.body.style.overflow = ''
+})
 
 describe('MenuGallery', () => {
   it('shows one thumbnail for each menu image', () => {
@@ -50,6 +54,30 @@ describe('MenuGallery', () => {
     expect(thumbnail).toHaveFocus()
   })
 
+  it('locks body scroll while open and restores it after closing', () => {
+    document.body.style.overflow = 'scroll'
+
+    openViewer()
+
+    expect(document.body.style.overflow).toBe('hidden')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(document.body.style.overflow).toBe('scroll')
+  })
+
+  it('makes the page behind inert and hidden while open', () => {
+    const { container } = openViewer()
+
+    expect(container).toHaveAttribute('inert')
+    expect(container).toHaveAttribute('aria-hidden', 'true')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(container).not.toHaveAttribute('inert')
+    expect(container).not.toHaveAttribute('aria-hidden')
+  })
+
   it('steps between images with the previous and next buttons', () => {
     openViewer()
 
@@ -74,22 +102,68 @@ describe('MenuGallery', () => {
     expect(screen.getByAltText('Menu photo 2 of 3')).toBeInTheDocument()
   })
 
+  it('does not change photo on a swipe while zoomed, but the arrows still work', () => {
+    openViewer()
+    const image = screen.getByAltText('Menu photo 1 of 3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    fireEvent.touchStart(image, { touches: [{ clientX: 300 }] })
+    fireEvent.touchEnd(image, { changedTouches: [{ clientX: 100 }] })
+
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+  })
+
   it('zooms with the plus and minus buttons and resets per image', () => {
     openViewer()
     const image = () => screen.getByAltText('Menu photo 1 of 3')
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
-    expect(image()).toHaveStyle('transform: scale(1.5)')
+    expect(image()).toHaveStyle('width: 150%')
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
-    expect(image()).toHaveStyle('transform: scale(2)')
+    expect(image()).toHaveStyle('width: 200%')
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
-    expect(image()).toHaveStyle('transform: scale(1.5)')
+    expect(image()).toHaveStyle('width: 150%')
 
     fireEvent.click(screen.getByRole('button', { name: 'Next photo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Previous photo' }))
-    expect(image()).toHaveStyle('transform: scale(1)')
+    expect(image()).toHaveStyle('width: 100%')
+  })
+
+  it('marks the zoom buttons as disabled at their limits without dropping focus', () => {
+    openViewer()
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' })
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
+
+    expect(zoomOut).toHaveAttribute('aria-disabled', 'true')
+    expect(zoomIn).toHaveAttribute('aria-disabled', 'false')
+
+    for (let step = 0; step < 4; step += 1) fireEvent.click(zoomIn)
+
+    expect(zoomIn).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByAltText('Menu photo 1 of 3')).toHaveStyle('width: 300%')
+
+    fireEvent.click(zoomIn)
+    expect(screen.getByAltText('Menu photo 1 of 3')).toHaveStyle('width: 300%')
+
+    zoomIn.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+
+    expect(document.querySelector('[role="dialog"]')).toContainElement(document.activeElement)
+  })
+
+  it('pulls focus back into the dialog when Tab starts outside it', () => {
+    const { thumbnail } = openViewer()
+
+    thumbnail.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
   })
 
   it('zooms on a double tap', () => {
@@ -97,10 +171,10 @@ describe('MenuGallery', () => {
     const image = screen.getByAltText('Menu photo 1 of 3')
 
     fireEvent.doubleClick(image)
-    expect(image).toHaveStyle('transform: scale(2)')
+    expect(image).toHaveStyle('width: 200%')
 
     fireEvent.doubleClick(image)
-    expect(image).toHaveStyle('transform: scale(1)')
+    expect(image).toHaveStyle('width: 100%')
   })
 
   it('keeps Tab inside the dialog and wraps at the end', () => {
@@ -112,5 +186,15 @@ describe('MenuGallery', () => {
     fireEvent.keyDown(document, { key: 'Tab' })
 
     expect(buttons[0]).toHaveFocus()
+  })
+
+  it('wraps backwards from the first control to the last', () => {
+    const { dialog } = openViewer()
+    const buttons = within(dialog).getAllByRole('button')
+
+    buttons[0].focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+
+    expect(buttons.at(-1)).toHaveFocus()
   })
 })

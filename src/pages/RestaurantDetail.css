@@ -190,12 +190,6 @@
   line-height: 1.35;
 }
 
-.detail-location__walk {
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--card-subtext);
-}
-
 .detail-location__buttons {
   display: flex;
   flex: 0 0 auto;
@@ -276,22 +270,6 @@
   font-size: 13px;
   font-weight: 500;
   text-decoration: underline;
-}
-
-.detail-reviews__summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  line-height: 1.3;
-}
-
-.detail-reviews__score {
-  font-weight: 700;
-}
-
-.detail-reviews__count {
-  color: var(--card-subtext);
 }
 
 .detail-reviews__list {

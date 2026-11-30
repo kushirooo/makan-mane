@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RestaurantDetail from '../../src/pages/RestaurantDetail.jsx'
 import { getRestaurant } from '../../src/lib/queries.js'
 
@@ -73,14 +73,14 @@ function restaurant(overrides = {}) {
   }
 }
 
-function renderDetail({ path = '/restaurant/1', now = NOW, entries } = {}) {
+function renderDetail({ path = '/restaurant/1', now = NOW, entries, injectNow = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={entries ?? [path]}>
         <Routes>
-          <Route path="/restaurant/:id" element={<RestaurantDetail now={now} />} />
+          <Route path="/restaurant/:id" element={injectNow ? <RestaurantDetail now={now} /> : <RestaurantDetail />} />
           <Route path="/restaurant/:id/reviews" element={<p>Reviews screen</p>} />
           <Route path="/saved" element={<p>Saved screen</p>} />
           <Route path="/" element={<p>Home screen</p>} />
@@ -94,10 +94,18 @@ function blockOrder(container) {
   return [...container.querySelectorAll('[data-block]')].map((node) => node.dataset.block)
 }
 
+function statusText(container) {
+  return container.querySelector('.hours-table__status-text')
+}
+
 beforeEach(() => {
   window.localStorage.clear()
   window.history.replaceState(null, '')
   getRestaurant.mockReset()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('Restaurant detail content', () => {
@@ -137,8 +145,6 @@ describe('Restaurant detail content', () => {
     expect(screen.getByText('Nasi Campur • Ayam Gepuk')).toBeInTheDocument()
     expect(screen.getByText('Kolej Datin Seri Endon')).toBeInTheDocument()
     expect(screen.getByText('Jalan Contoh 1, Skudai, Johor')).toBeInTheDocument()
-    expect(screen.getByText('5 min walk')).toBeInTheDocument()
-    expect(screen.getByText('3 reviews')).toBeInTheDocument()
     expect(screen.getByText('Aina')).toBeInTheDocument()
     expect(screen.getByText('Anonymous')).toBeInTheDocument()
     expect(screen.getByText('Hafiz')).toBeInTheDocument()
@@ -161,6 +167,17 @@ describe('Restaurant detail content', () => {
     expect(screen.getByRole('img', { name: 'New, no reviews yet' })).toBeInTheDocument()
     expect(screen.getByText('No reviews yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all reviews' })).toHaveAttribute('href', '/restaurant/1/reviews')
+  })
+
+  it('hides the last-checked line when last_verified is empty', async () => {
+    getRestaurant.mockResolvedValue(restaurant({ last_verified: null }))
+
+    const { container } = renderDetail()
+
+    await screen.findByRole('heading', { level: 1, name: 'Restoran Rafi' })
+
+    expect(screen.queryByText(/Info checked/)).not.toBeInTheDocument()
+    expect(container.querySelector('[data-block="verified"]')).not.toBeInTheDocument()
   })
 
   it('opens the reviews screen from the see-more link', async () => {
@@ -229,6 +246,65 @@ describe('Restaurant detail open status', () => {
     expect(container.querySelector('.hours-table__dot--closed')).toBeInTheDocument()
   })
 
+  it('shows Closed with the maroon dot for the rest of the day', async () => {
+    getRestaurant.mockResolvedValue(restaurant({
+      opening_hours: [{ day: 5, opens: '09:00', closes: '15:00' }],
+    }))
+
+    const { container } = renderDetail({ now: new Date('2026-11-27T16:00:00+08:00') })
+
+    await screen.findByRole('heading', { level: 1, name: 'Restoran Rafi' })
+
+    expect(statusText(container)).toHaveTextContent('Closed')
+    expect(container.querySelector('.hours-table__dot--closed')).toBeInTheDocument()
+  })
+
+  it('shows Open 24 hours with the green dot', async () => {
+    getRestaurant.mockResolvedValue(restaurant({
+      opening_hours: Array.from({ length: 7 }, (_, day) => ({ day, opens: '00:00', closes: '00:00' })),
+    }))
+
+    const { container } = renderDetail()
+
+    await screen.findByRole('heading', { level: 1, name: 'Restoran Rafi' })
+
+    expect(statusText(container)).toHaveTextContent('Open 24 hours')
+    expect(container.querySelector('.hours-table__dot--open')).toBeInTheDocument()
+  })
+
+  it('counts an after-midnight slot as part of the day it started', async () => {
+    getRestaurant.mockResolvedValue(restaurant({
+      opening_hours: [{ day: 5, opens: '18:00', closes: '02:00' }],
+    }))
+
+    const { container } = renderDetail({ now: new Date('2026-11-28T01:00:00+08:00') })
+
+    expect(await screen.findByText('Open until - 2:00 am')).toBeInTheDocument()
+    expect(container.querySelector('.hours-table__dot--open')).toBeInTheDocument()
+  })
+
+  it('refreshes the open status every 60 seconds when no clock is injected', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-11-27T12:30:00+08:00'))
+    const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval')
+    getRestaurant.mockResolvedValue(restaurant())
+
+    const { container, unmount } = renderDetail({ injectNow: false })
+
+    expect(await screen.findByText('Open until - 3:00 pm')).toBeInTheDocument()
+
+    act(() => {
+      vi.setSystemTime(new Date('2026-11-27T23:00:00+08:00'))
+      vi.advanceTimersByTime(60_000)
+    })
+
+    expect(statusText(container)).toHaveTextContent('Closed')
+
+    unmount()
+    expect(clearIntervalSpy).toHaveBeenCalled()
+    clearIntervalSpy.mockRestore()
+  })
+
   it('shows Hours not available without a dot when there are no hours', async () => {
     getRestaurant.mockResolvedValue(restaurant({ opening_hours: [] }))
 
@@ -282,6 +358,17 @@ describe('Restaurant detail directions', () => {
 
     expect(screen.getByRole('link', { name: 'Google Maps' }))
       .toHaveAttribute('href', 'https://maps.google.com/?q=Sample+Place+01')
+  })
+
+  it('ignores a non-http maps_url and falls back to the coordinates', async () => {
+    getRestaurant.mockResolvedValue(restaurant({ maps_url: 'javascript:alert(1)' }))
+
+    const { container } = renderDetail()
+    await screen.findByRole('heading', { level: 1, name: 'Restoran Rafi' })
+
+    expect(screen.getByRole('link', { name: 'Google Maps' }))
+      .toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=1.559,103.638')
+    expect(container.innerHTML).not.toContain('javascript:')
   })
 
   it('hides the direction buttons without maps_url or coordinates', async () => {
@@ -389,6 +476,16 @@ describe('Restaurant detail states', () => {
     expect(await screen.findByText("This place isn't available.")).toBeInTheDocument()
     expect(getRestaurant).not.toHaveBeenCalled()
   })
+
+  it.each(['/restaurant/-1', '/restaurant/99999999999999999999'])(
+    'shows the unavailable state for the unusable id %s without a request',
+    async (path) => {
+      renderDetail({ path })
+
+      expect(await screen.findByText("This place isn't available.")).toBeInTheDocument()
+      expect(getRestaurant).not.toHaveBeenCalled()
+    },
+  )
 
   it('shows skeleton blocks while loading', () => {
     getRestaurant.mockReturnValue(new Promise(() => {}))
