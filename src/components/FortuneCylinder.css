@@ -1,0 +1,48 @@
+.fortune-cylinder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.fortune-cylinder__button {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+.fortune-cylinder__button[aria-disabled="true"] {
+  cursor: default;
+}
+
+.fortune-cylinder__animation {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fortune-cylinder__below {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 96px;
+}
+
+.fortune-cylinder__label {
+  color: var(--maroon);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
