@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import TabLayout from './components/TabLayout.jsx'
 import Home from './pages/Home.jsx'
+import RestaurantDetail from './pages/RestaurantDetail.jsx'
 import Results from './pages/Results.jsx'
 import Saved from './pages/Saved.jsx'
 import Search from './pages/Search.jsx'
@@ -21,7 +22,7 @@ function App() {
       </Route>
       <Route path="/search" element={<Search />} />
       <Route path="/results" element={<Results />} />
-      <Route path="/restaurant/:id" element={<Placeholder title="Restaurant detail" />} />
+      <Route path="/restaurant/:id" element={<RestaurantDetail />} />
       <Route path="/restaurant/:id/reviews" element={<Placeholder title="Reviews" />} />
       <Route path="/restaurant/:id/reviews/new" element={<Placeholder title="Add a Review" />} />
       {DevComponents && (

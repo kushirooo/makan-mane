@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App.jsx'
-import { getFilterOptions, getHome, searchRestaurants } from '../src/lib/queries.js'
+import { getFilterOptions, getHome, getRestaurant, searchRestaurants } from '../src/lib/queries.js'
 
 // Keep the real query module so the cards and the search bar work, and stub only the
 // requests these routes make. These tests never reach the network.
@@ -13,6 +13,7 @@ vi.mock('../src/lib/queries.js', async (importOriginal) => {
     ...actual,
     getHome: vi.fn(),
     getFilterOptions: vi.fn(),
+    getRestaurant: vi.fn(),
     searchRestaurants: vi.fn(),
   }
 })
@@ -58,9 +59,11 @@ function renderApp(path = '/') {
 beforeEach(() => {
   getHome.mockReset()
   getFilterOptions.mockReset()
+  getRestaurant.mockReset()
   searchRestaurants.mockReset()
   // The route tests that only check the tab bar never need these to settle.
   getFilterOptions.mockReturnValue(new Promise(() => {}))
+  getRestaurant.mockReturnValue(new Promise(() => {}))
   searchRestaurants.mockReturnValue(new Promise(() => {}))
 })
 
@@ -117,13 +120,21 @@ describe('home route', () => {
 
 describe('routes', () => {
   it.each([
-    ['/restaurant/1', 'Restaurant detail'],
     ['/restaurant/1/reviews', 'Reviews'],
     ['/restaurant/1/reviews/new', 'Add a Review'],
   ])('%s renders its placeholder screen', (path, title) => {
     renderApp(path)
 
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  })
+
+  it('renders the restaurant detail screen for an id', async () => {
+    getRestaurant.mockResolvedValue(card(1, 'Restoran Satu'))
+
+    renderApp('/restaurant/1')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Restoran Satu' })).toBeInTheDocument()
+    expect(getRestaurant).toHaveBeenCalledWith(1)
   })
 
   it('renders the search screen with its filter options', async () => {
