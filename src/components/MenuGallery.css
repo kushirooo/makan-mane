@@ -171,3 +171,9 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* The viewer sits on near-black, where the global maroon ring would disappear. */
+.menu-gallery__viewer :focus-visible {
+  outline-color: var(--yellow);
+  box-shadow: 0 0 0 2px var(--maroon);
+}

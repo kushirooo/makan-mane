@@ -103,7 +103,7 @@ function Results() {
             <ul className="results__grid" aria-label="Results">
               {restaurants.map((restaurant) => (
                 <li className="results__grid-item" key={restaurant.id}>
-                  <RestaurantCard restaurant={restaurant} variant="grid" />
+                  <RestaurantCard restaurant={restaurant} variant="grid" headingLevel={2} />
                 </li>
               ))}
             </ul>

@@ -131,7 +131,7 @@ test('Back returns to the restaurant after a direct visit and to the last page o
   await expect(page).toHaveURL(/\/restaurant\/1$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Sample Place 01' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'See all reviews' }).click()
+  await page.getByRole('link', { name: 'See more... reviews' }).click()
   await expect(page).toHaveURL(/\/restaurant\/1\/reviews$/)
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page).toHaveURL(/\/restaurant\/1$/)

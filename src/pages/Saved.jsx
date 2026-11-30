@@ -91,7 +91,7 @@ function Saved() {
               <ul className="saved__grid" aria-label="Saved places">
                 {visible.map((restaurant) => (
                   <li className="saved__grid-item" key={restaurant.id}>
-                    <RestaurantCard restaurant={restaurant} variant="grid" />
+                    <RestaurantCard restaurant={restaurant} variant="grid" headingLevel={2} />
                   </li>
                 ))}
               </ul>

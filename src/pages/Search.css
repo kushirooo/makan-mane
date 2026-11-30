@@ -11,6 +11,13 @@
   border-bottom: var(--border);
 }
 
+.search__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .search__form {
   display: flex;
   flex: 1;

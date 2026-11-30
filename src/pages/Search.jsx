@@ -124,115 +124,117 @@ function Search() {
         <h1 className="sr-only">Search and Filter</h1>
       </header>
 
-      <form
-        className="search__form"
-        role="search"
-        aria-label="Search and filter"
-        onSubmit={handleSubmit}
-      >
-        <div className="search__bar">
-          <div className="search__field">
-            <button
-              type="button"
-              className="search__back"
-              onClick={goBack}
-              aria-label="Back"
-            >
-              <BackArrow />
-            </button>
-            <SearchBar
-              className="search__input"
-              variant="white"
-              placeholder="Ada idea ke?"
-              ariaLabel="Search restaurants"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              enterKeyHint="search"
-            />
-          </div>
-        </div>
-
-        <main className="search__main">
-          {isPending ? (
-            <div className="search__loading" role="status" aria-label="Loading filters">
-              {Array.from({ length: 3 }, (_, group) => (
-                <div className="search__loading-group" key={group} aria-hidden="true">
-                  <div className="search__loading-title" />
-                  <div className="search__loading-chips">
-                    {Array.from({ length: 4 }, (_, chip) => (
-                      <div className="search__loading-chip" key={chip} />
-                    ))}
-                  </div>
-                </div>
-              ))}
+      <main className="search__body">
+        <form
+          className="search__form"
+          role="search"
+          aria-label="Search and filter"
+          onSubmit={handleSubmit}
+        >
+          <div className="search__bar">
+            <div className="search__field">
+              <button
+                type="button"
+                className="search__back"
+                onClick={goBack}
+                aria-label="Back"
+              >
+                <BackArrow />
+              </button>
+              <SearchBar
+                className="search__input"
+                variant="white"
+                placeholder="Ada idea ke?"
+                ariaLabel="Search restaurants"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                enterKeyHint="search"
+              />
             </div>
-          ) : isError ? (
-            <ErrorState
-              className="search__state"
-              message="Something went wrong."
-              onRetry={() => refetch()}
-            />
-          ) : (
-            <>
-              <section className="search__group" aria-labelledby="search-group-food-types">
-                <h2 className="search__group-title" id="search-group-food-types">Food Types</h2>
-                <ChipList
-                  chips={foodTypes.map(({ id, name }) => ({ id, label: name }))}
-                  selected={foodTypeIds}
-                  onToggle={toggle(setFoodTypeIds)}
-                />
-              </section>
+          </div>
 
-              <section className="search__group" aria-labelledby="search-group-location">
-                <h2 className="search__group-title" id="search-group-location">Location</h2>
-                {LOCATION_GROUPS.map((group) => {
-                  const chips = locations
-                    .filter((item) => item.location_group === group.key)
-                    .map(({ id, code }) => ({ id, label: code }))
-                  if (chips.length === 0) return null
-                  return (
-                    <section
-                      className="search__subgroup"
-                      aria-labelledby={`search-group-location-${group.key}`}
-                      key={group.key}
-                    >
-                      <h3
-                        className="search__subgroup-title"
-                        id={`search-group-location-${group.key}`}
+          <div className="search__main">
+            {isPending ? (
+              <div className="search__loading" role="status" aria-label="Loading filters">
+                {Array.from({ length: 3 }, (_, group) => (
+                  <div className="search__loading-group" key={group} aria-hidden="true">
+                    <div className="search__loading-title" />
+                    <div className="search__loading-chips">
+                      {Array.from({ length: 4 }, (_, chip) => (
+                        <div className="search__loading-chip" key={chip} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : isError ? (
+              <ErrorState
+                className="search__state"
+                message="Something went wrong."
+                onRetry={() => refetch()}
+              />
+            ) : (
+              <>
+                <section className="search__group" aria-labelledby="search-group-food-types">
+                  <h2 className="search__group-title" id="search-group-food-types">Food Types</h2>
+                  <ChipList
+                    chips={foodTypes.map(({ id, name }) => ({ id, label: name }))}
+                    selected={foodTypeIds}
+                    onToggle={toggle(setFoodTypeIds)}
+                  />
+                </section>
+
+                <section className="search__group" aria-labelledby="search-group-location">
+                  <h2 className="search__group-title" id="search-group-location">Location</h2>
+                  {LOCATION_GROUPS.map((group) => {
+                    const chips = locations
+                      .filter((item) => item.location_group === group.key)
+                      .map(({ id, code }) => ({ id, label: code }))
+                    if (chips.length === 0) return null
+                    return (
+                      <section
+                        className="search__subgroup"
+                        aria-labelledby={`search-group-location-${group.key}`}
+                        key={group.key}
                       >
-                        {group.title}
-                      </h3>
-                      <ChipList
-                        chips={chips}
-                        selected={locationIds}
-                        onToggle={toggle(setLocationIds)}
-                      />
-                    </section>
-                  )
-                })}
-              </section>
+                        <h3
+                          className="search__subgroup-title"
+                          id={`search-group-location-${group.key}`}
+                        >
+                          {group.title}
+                        </h3>
+                        <ChipList
+                          chips={chips}
+                          selected={locationIds}
+                          onToggle={toggle(setLocationIds)}
+                        />
+                      </section>
+                    )
+                  })}
+                </section>
 
-              <section className="search__group" aria-labelledby="search-group-price">
-                <h2 className="search__group-title" id="search-group-price">Price</h2>
-                <ChipList
-                  chips={PRICE_LEVELS.map((level) => ({ id: level, label: priceLabel(level) }))}
-                  selected={priceLevels}
-                  onToggle={toggle(setPriceLevels)}
-                />
-              </section>
-            </>
-          )}
-        </main>
+                <section className="search__group" aria-labelledby="search-group-price">
+                  <h2 className="search__group-title" id="search-group-price">Price</h2>
+                  <ChipList
+                    chips={PRICE_LEVELS.map((level) => ({ id: level, label: priceLabel(level) }))}
+                    selected={priceLevels}
+                    onToggle={toggle(setPriceLevels)}
+                  />
+                </section>
+              </>
+            )}
+          </div>
 
-        <div className="search__actions">
-          <Button variant="secondary" className="search__reset" onClick={reset}>
-            Reset
-          </Button>
-          <Button type="submit" className="search__submit">
-            Search <span aria-hidden="true">→</span>
-          </Button>
-        </div>
-      </form>
+          <div className="search__actions">
+            <Button variant="secondary" className="search__reset" onClick={reset}>
+              Reset
+            </Button>
+            <Button type="submit" className="search__submit">
+              Search <span aria-hidden="true">→</span>
+            </Button>
+          </div>
+        </form>
+      </main>
     </div>
   )
 }

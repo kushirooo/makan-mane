@@ -56,7 +56,7 @@ function renderSaved() {
 }
 
 function cardTitles() {
-  return screen.queryAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+  return screen.queryAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
 }
 
 beforeEach(() => {
