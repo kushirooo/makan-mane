@@ -1,0 +1,29 @@
+.skeleton {
+  overflow: hidden;
+  width: 155px;
+  background: var(--white);
+  border: var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+}
+
+.skeleton--grid {
+  width: 100%;
+}
+
+.skeleton__photo {
+  aspect-ratio: 4 / 3;
+  background: rgba(122, 15, 20, 0.1);
+}
+
+.skeleton__line {
+  height: 11px;
+  margin: 11px 12px 0;
+  background: rgba(122, 15, 20, 0.1);
+  border-radius: var(--radius-pill);
+}
+
+.skeleton__line--short {
+  width: 58%;
+  margin-bottom: 13px;
+}

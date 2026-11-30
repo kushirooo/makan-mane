@@ -1,0 +1,8 @@
+.empty-state {
+  padding: 24px 16px;
+  color: var(--maroon);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+}
