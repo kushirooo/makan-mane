@@ -1,7 +1,9 @@
 import { readFileSync, statSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const FILE = new URL('../../src/assets/fortune-cylinder.json', import.meta.url)
+// Vitest runs from the project root; a URL built here would be jsdom's, not Node's.
+const FILE = resolve(globalThis.process.cwd(), 'src/assets/fortune-cylinder.json')
 
 const PALETTE = {
   maroon: '#7A0F14',
