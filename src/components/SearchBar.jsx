@@ -25,8 +25,10 @@ export default function SearchBar({
   ].filter(Boolean).join(' ')
 
   if (onClick) {
+    const label = `${ariaLabel ?? 'Search restaurants'}: ${placeholder}`
+
     return (
-      <button type="button" className={classes} aria-label={ariaLabel ?? 'Search restaurants'} onClick={onClick}>
+      <button type="button" className={classes} onClick={onClick} {...props} aria-label={label}>
         <SearchIcon />
         <span className="search-bar__hint">{placeholder}</span>
       </button>

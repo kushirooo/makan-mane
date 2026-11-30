@@ -7,13 +7,29 @@ describe('SearchBar', () => {
     const onClick = vi.fn()
     render(<SearchBar onClick={onClick} />)
 
-    const trigger = screen.getByRole('button', { name: 'Search restaurants' })
+    const trigger = screen.getByRole('button', { name: 'Search restaurants: Ada idea tak?' })
     expect(trigger).toHaveClass('search-bar', 'search-bar--button')
     expect(trigger).toHaveTextContent('Ada idea tak?')
 
     fireEvent.click(trigger)
 
     expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the visible hint in the button accessible name', () => {
+    render(<SearchBar onClick={vi.fn()} placeholder="Nak repeat mane?" ariaLabel="Search saved places" />)
+
+    expect(
+      screen.getByRole('button', { name: 'Search saved places: Nak repeat mane?' }),
+    ).toBeInTheDocument()
+  })
+
+  it('passes extra props to the button mode', () => {
+    render(<SearchBar onClick={vi.fn()} data-testid="search-trigger" disabled />)
+
+    const trigger = screen.getByTestId('search-trigger')
+    expect(trigger).toBeDisabled()
+    expect(trigger).toHaveClass('search-bar--button')
   })
 
   it('renders an input when no onClick is given', () => {

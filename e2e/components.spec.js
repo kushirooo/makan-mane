@@ -51,3 +51,49 @@ test('the component gallery meets the tap target and text size floors', async ({
 
   expect(tooSmall).toEqual([])
 })
+
+test('the gallery uses the hard shadows, card radius and flat pills', async ({ page }) => {
+  await page.goto('/dev/components')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible()
+
+  const styles = await page.evaluate(() => {
+    const read = (selector) => {
+      const element = document.querySelector(selector)
+      if (!element) throw new Error(`Missing ${selector}`)
+      const style = getComputedStyle(element)
+      return {
+        boxShadow: style.boxShadow,
+        borderRadius: style.borderRadius,
+        borderTopWidth: style.borderTopWidth,
+        borderRightWidth: style.borderRightWidth,
+        borderBottomWidth: style.borderBottomWidth,
+        borderLeftWidth: style.borderLeftWidth,
+      }
+    }
+
+    return {
+      card: read('.restaurant-card'),
+      searchBar: read('.search-bar'),
+      primaryButton: read('.button--primary'),
+      selectedChip: read('.chip--selected'),
+      ratingPill: read('.rating-pill'),
+      walkPill: read('.walk-pill'),
+    }
+  })
+
+  expect(styles.card.borderRadius).toBe('12px')
+
+  const maroonShadow = 'rgb(122, 15, 20) 3px 3px 0px 0px'
+  expect(styles.searchBar.boxShadow).toBe(maroonShadow)
+  expect(styles.primaryButton.boxShadow).toBe(maroonShadow)
+  expect(styles.selectedChip.boxShadow).toBe('rgb(255, 201, 60) 1px 1px 0px 0px')
+
+  for (const pill of [styles.ratingPill, styles.walkPill]) {
+    expect(pill.boxShadow).toBe('none')
+    expect(pill.borderTopWidth).toBe('0px')
+    expect(pill.borderRightWidth).toBe('0px')
+    expect(pill.borderBottomWidth).toBe('0px')
+    expect(pill.borderLeftWidth).toBe('0px')
+  }
+})

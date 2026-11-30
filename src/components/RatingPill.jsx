@@ -9,7 +9,8 @@ export default function RatingPill({ rating, reviewCount = 0, className = '' }) 
   return (
     <span
       className={`rating-pill ${className}`.trim()}
-      aria-label={rated ? `Rating ${value} out of 5` : 'New, no reviews yet'}
+      role="img"
+      aria-label={rated ? `Rating ${value}` : 'New, no reviews yet'}
     >
       {rated && <StarIcon />}
       <span className="rating-pill__text">{value}</span>

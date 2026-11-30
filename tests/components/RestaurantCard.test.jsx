@@ -78,6 +78,19 @@ describe('RestaurantCard', () => {
     expect(screen.getByText('New')).toBeInTheDocument()
   })
 
+  it('handles missing optional card fields', () => {
+    const { container } = renderCard({
+      hours: null,
+      rating_avg: undefined,
+      review_count: undefined,
+      walking_minutes: null,
+    })
+
+    expect(metaLines(container)).toEqual(['Nasi Campur $$'])
+    expect(screen.getByText('New')).toBeInTheDocument()
+    expect(container.querySelector('.walk-pill')).not.toBeInTheDocument()
+  })
+
   it('hides the walking pill when walking minutes are null', () => {
     const { container } = renderCard({ walking_minutes: null })
 
@@ -98,6 +111,32 @@ describe('RestaurantCard', () => {
 
     expect(container.querySelector('.restaurant-card__placeholder')).toBeInTheDocument()
     expect(container.querySelector('img')).not.toBeInTheDocument()
+  })
+
+  it('shows an image again when the cover path changes after a load error', () => {
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <RestaurantCard restaurant={card} now={FRIDAY_NOON} />
+      </MemoryRouter>,
+    )
+
+    fireEvent.error(container.querySelector('img'))
+    expect(container.querySelector('.restaurant-card__placeholder')).toBeInTheDocument()
+
+    rerender(
+      <MemoryRouter>
+        <RestaurantCard
+          restaurant={{ ...card, cover_image_path: 'restaurants/7/new-cover.webp' }}
+          now={FRIDAY_NOON}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(container.querySelector('.restaurant-card__placeholder')).not.toBeInTheDocument()
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://images.test/restaurants/7/new-cover.webp',
+    )
   })
 
   it('shows the closed and opens-later status text on the second line', () => {
