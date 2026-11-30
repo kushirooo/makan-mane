@@ -3,13 +3,18 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App.jsx'
-import { getHome } from '../src/lib/queries.js'
+import { getFilterOptions, getHome, searchRestaurants } from '../src/lib/queries.js'
 
-// Keep the real query module so the cards and the search bar work, and stub only the Home
-// request. These tests never reach the network.
+// Keep the real query module so the cards and the search bar work, and stub only the
+// requests these routes make. These tests never reach the network.
 vi.mock('../src/lib/queries.js', async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, getHome: vi.fn() }
+  return {
+    ...actual,
+    getHome: vi.fn(),
+    getFilterOptions: vi.fn(),
+    searchRestaurants: vi.fn(),
+  }
 })
 
 function card(id, name) {
@@ -52,6 +57,11 @@ function renderApp(path = '/') {
 
 beforeEach(() => {
   getHome.mockReset()
+  getFilterOptions.mockReset()
+  searchRestaurants.mockReset()
+  // The route tests that only check the tab bar never need these to settle.
+  getFilterOptions.mockReturnValue(new Promise(() => {}))
+  searchRestaurants.mockReturnValue(new Promise(() => {}))
 })
 
 describe('home route', () => {
@@ -107,8 +117,6 @@ describe('home route', () => {
 
 describe('routes', () => {
   it.each([
-    ['/search', 'Search and Filter'],
-    ['/results', 'Results'],
     ['/restaurant/1', 'Restaurant detail'],
     ['/restaurant/1/reviews', 'Reviews'],
     ['/restaurant/1/reviews/new', 'Add a Review'],
@@ -116,6 +124,37 @@ describe('routes', () => {
     renderApp(path)
 
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  })
+
+  it('renders the search screen with its filter options', async () => {
+    getFilterOptions.mockResolvedValue({
+      foodTypes: [{ id: 1, name: 'Nasi Campur' }],
+      locations: [],
+    })
+
+    renderApp('/search')
+
+    expect(await screen.findByRole('button', { name: 'Nasi Campur' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Search restaurants' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Search and Filter')
+  })
+
+  it('renders results from the URL parameters', async () => {
+    searchRestaurants.mockResolvedValue({
+      restaurants: [card(21, 'Restoran Dua Puluh Satu')],
+      nextPage: null,
+    })
+
+    renderApp('/results?q=restoran&food=1')
+
+    expect(await screen.findByText('Restoran Dua Puluh Satu')).toBeInTheDocument()
+    expect(searchRestaurants).toHaveBeenCalledWith({
+      text: 'restoran',
+      foodTypeIds: [1],
+      locationIds: [],
+      priceLevels: [],
+      page: 0,
+    })
   })
 
   it('renders the saved screen with its empty state', async () => {

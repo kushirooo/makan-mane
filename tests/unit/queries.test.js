@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError, cleanReview, escapeLike, imageUrl } from '../../src/lib/queries.js'
+import { ApiError, cleanReview, escapeLike, escapeRegex, imageUrl } from '../../src/lib/queries.js'
 
 describe('escapeLike', () => {
   it('leaves text without wildcard characters alone', () => {
@@ -7,15 +7,30 @@ describe('escapeLike', () => {
     expect(escapeLike('')).toBe('')
   })
 
-  it('escapes the three characters Postgres LIKE treats as special', () => {
+  it('escapes backslash, percent, underscore and star', () => {
     expect(escapeLike('100%')).toBe('100\\%')
     expect(escapeLike('nasi_lemak')).toBe('nasi\\_lemak')
     expect(escapeLike('a\\b')).toBe('a\\\\b')
+    expect(escapeLike('Sample*01')).toBe('Sample\\*01')
+    expect(escapeLike('*')).toBe('\\*')
   })
 
   it('escapes every occurrence', () => {
-    expect(escapeLike('%_\\')).toBe('\\%\\_\\\\')
+    expect(escapeLike('%_\\*')).toBe('\\%\\_\\\\\\*')
     expect(escapeLike('50% off_')).toBe('50\\% off\\_')
+    expect(escapeLike('*a*b*')).toBe('\\*a\\*b\\*')
+  })
+})
+
+describe('escapeRegex', () => {
+  it('escapes every Postgres regular expression special character', () => {
+    expect(escapeRegex('Sample*01')).toBe('Sample\\*01')
+    expect(escapeRegex('a.b(c)[d]{e}|f+?^$\\'))
+      .toBe('a\\.b\\(c\\)\\[d\\]\\{e\\}\\|f\\+\\?\\^\\$\\\\')
+  })
+
+  it('leaves percent and underscore alone because a regex reads them literally', () => {
+    expect(escapeRegex('100%_off')).toBe('100%_off')
   })
 })
 
