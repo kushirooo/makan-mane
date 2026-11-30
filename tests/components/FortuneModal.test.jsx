@@ -390,6 +390,75 @@ describe('FortuneModal rolling', () => {
   })
 })
 
+describe('FortuneModal focus and closing details', () => {
+  it('moves focus to the cylinder when Retry is pressed', async () => {
+    rollFortune.mockRejectedValueOnce(new Error('offline'))
+    render(<Harness />)
+
+    tapCylinder()
+    await advance(1000)
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    retry.focus()
+    answerAfter(100)
+    fireEvent.click(retry)
+
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    expect(cylinder()).toHaveFocus()
+  })
+
+  it('does not close when a press starts inside the card and ends on the backdrop', () => {
+    render(<Harness />)
+
+    fireEvent.pointerDown(screen.getByRole('dialog'))
+    fireEvent.click(backdrop())
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('closes when the press both starts and ends on the backdrop', () => {
+    render(<Harness />)
+
+    fireEvent.pointerDown(backdrop())
+    fireEvent.click(backdrop())
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('forgets an old press, so a later plain click on the backdrop still closes', () => {
+    render(<Harness />)
+
+    fireEvent.pointerDown(screen.getByRole('dialog'))
+    fireEvent.click(backdrop())
+    fireEvent.pointerDown(backdrop())
+    fireEvent.click(backdrop())
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('does not show an old response after closing and reopening during a roll', async () => {
+    answerAfter(500)
+    render(<Harness />)
+
+    tapCylinder()
+    await advance(200)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Open fortune' }))
+
+    await advance(2000)
+
+    expect(screen.queryByRole('link', { name: /Restoran Tujuh/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Tap the Cylinder')).toBeInTheDocument()
+    expect(rollFortune).toHaveBeenCalledTimes(1)
+    expect(cylinder()).toHaveAttribute('aria-disabled', 'false')
+    expect(pill('Campus')).toBeEnabled()
+
+    tapCylinder()
+    expect(rollFortune).toHaveBeenCalledTimes(2)
+    await advance(1000)
+    expect(screen.getByRole('link', { name: /Restoran Tujuh/ })).toBeInTheDocument()
+  })
+})
+
 describe('FortuneModal pills', () => {
   it('toggles aria-pressed on tap', () => {
     render(<Harness />)
@@ -413,7 +482,34 @@ describe('FortuneModal pills', () => {
     expect(cylinder()).toHaveAttribute('aria-disabled', 'true')
 
     await advance(1000)
+    expect(screen.getByRole('link', { name: /Restoran Tujuh/ })).toBeInTheDocument()
+    for (const name of ['Saved', '$ • < RM10', 'Campus', 'Outside']) {
+      expect(pill(name)).toBeDisabled()
+    }
+  })
+
+  it('enables the pills again after no match or an error', async () => {
+    answerAfter(0, { status: 'no_match' })
+    render(<Harness />)
+
+    tapCylinder()
+    await advance(1000)
+
     expect(pill('Campus')).toBeEnabled()
+    fireEvent.click(pill('Campus'))
+    expect(pill('Campus')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('leaves the pills as they were after a match', async () => {
+    answerAfter(0)
+    render(<Harness />)
+
+    fireEvent.click(pill('Campus'))
+    tapCylinder()
+    await advance(1000)
+    fireEvent.click(pill('Campus'))
+
+    expect(pill('Campus')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it.each([

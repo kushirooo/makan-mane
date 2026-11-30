@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
+import ChunkErrorBoundary from './components/ChunkErrorBoundary.jsx'
 import TabLayout from './components/TabLayout.jsx'
 import Home from './pages/Home.jsx'
 import RestaurantDetail from './pages/RestaurantDetail.jsx'
@@ -11,7 +12,7 @@ import Search from './pages/Search.jsx'
 import { NotFound } from './pages/Skeleton.jsx'
 
 // The fortune popup carries the animation player, so it loads only when first opened.
-const FortuneModal = lazy(() => import('./components/FortuneModal.jsx'))
+const loadFortuneModal = () => lazy(() => import('./components/FortuneModal.jsx'))
 
 // The component gallery exists only in development; the production build drops it.
 const DevComponents = import.meta.env.DEV
@@ -20,6 +21,8 @@ const DevComponents = import.meta.env.DEV
 
 function App() {
   const [fortuneOpen, setFortuneOpen] = useState(false)
+  // A lazy component remembers a failed load, so a failure swaps in a fresh one for next time.
+  const [FortuneModal, setFortuneModal] = useState(loadFortuneModal)
   const { pathname } = useLocation()
   const [fortunePath, setFortunePath] = useState(pathname)
 
@@ -53,11 +56,20 @@ function App() {
         )}
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {fortuneOpen && (
-        <Suspense fallback={null}>
-          <FortuneModal open onClose={() => setFortuneOpen(false)} />
-        </Suspense>
-      )}
+      <ChunkErrorBoundary
+        active={fortuneOpen}
+        message="Can't roll right now."
+        onError={() => {
+          setFortuneOpen(false)
+          setFortuneModal(loadFortuneModal)
+        }}
+      >
+        {fortuneOpen && (
+          <Suspense fallback={null}>
+            <FortuneModal open onClose={() => setFortuneOpen(false)} />
+          </Suspense>
+        )}
+      </ChunkErrorBoundary>
     </>
   )
 }

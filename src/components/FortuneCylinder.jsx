@@ -11,7 +11,7 @@ const LAST_FRAME = animation.op - 1
  * under it. A new `rollId` restarts the animation from the first frame; with `reduced`
  * it jumps to the last frame instead. `children` replace the label.
  */
-export default function FortuneCylinder({ rollId = 0, reduced = false, disabled = false, onRoll, children }) {
+export default function FortuneCylinder({ rollId = 0, reduced = false, disabled = false, onRoll, buttonRef, children }) {
   const handle = useRef(null)
   const ready = useRef(false)
   const pending = useRef(false)
@@ -50,6 +50,7 @@ export default function FortuneCylinder({ rollId = 0, reduced = false, disabled 
       <button
         type="button"
         className="fortune-cylinder__button"
+        ref={buttonRef}
         aria-label="Tap the cylinder to roll"
         aria-disabled={disabled}
         onClick={() => {

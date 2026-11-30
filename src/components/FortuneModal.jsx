@@ -63,6 +63,8 @@ function ResultCard({ restaurant, onOpen }) {
 function FortuneDialog({ onClose }) {
   const dialogRef = useRef(null)
   const onCloseRef = useRef(onClose)
+  const cylinderRef = useRef(null)
+  const pressStart = useRef(null)
   const { filters, toggle, roll, rollId, reduced, status, restaurant } = useFortune()
   const rolling = status === 'rolling'
 
@@ -130,6 +132,12 @@ function FortuneDialog({ onClose }) {
     }
   }, [])
 
+  // Retry unmounts as soon as the roll starts, so focus moves to the cylinder first.
+  function retry() {
+    roll()
+    cylinderRef.current?.focus()
+  }
+
   let outcome = null
   if (status === 'match' && restaurant) {
     outcome = <ResultCard restaurant={restaurant} onOpen={onClose} />
@@ -141,7 +149,7 @@ function FortuneDialog({ onClose }) {
     outcome = (
       <>
         <p className="fortune-modal__message">Can&apos;t roll right now.</p>
-        <Button onClick={roll}>Retry</Button>
+        <Button onClick={retry}>Retry</Button>
       </>
     )
   }
@@ -149,8 +157,14 @@ function FortuneDialog({ onClose }) {
   return (
     <div
       className="fortune-modal__backdrop"
+      onPointerDown={(event) => {
+        pressStart.current = event.target
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        // A press that began inside the card and drifted out onto the backdrop is not a tap on it.
+        const started = pressStart.current
+        pressStart.current = null
+        if (event.target === event.currentTarget && (started === null || started === event.currentTarget)) onClose()
       }}
     >
       <div
@@ -170,6 +184,7 @@ function FortuneDialog({ onClose }) {
           rollId={rollId}
           reduced={reduced}
           disabled={rolling || status === 'match'}
+          buttonRef={cylinderRef}
           onRoll={roll}
         >
           <div className="fortune-modal__outcome" role="status" aria-live="polite">
@@ -182,7 +197,7 @@ function FortuneDialog({ onClose }) {
             <Chip
               key={name}
               selected={filters[name]}
-              disabled={rolling}
+              disabled={rolling || status === 'match'}
               className="fortune-modal__pill"
               onClick={() => toggle(name)}
             >
