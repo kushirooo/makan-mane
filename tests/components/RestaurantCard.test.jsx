@@ -160,9 +160,11 @@ describe('RestaurantCard', () => {
     expect(container.querySelector('.restaurant-card__meta')).not.toHaveTextContent('Closed')
   })
 
-  it('renders no metadata block when there is no text to show', () => {
+  it('keeps an empty metadata block when there is no text, so the card keeps its height', () => {
     const { container } = renderCard({ primary_food_type: null, price_level: null, hours: [] })
 
-    expect(container.querySelector('.restaurant-card__meta')).not.toBeInTheDocument()
+    const meta = container.querySelector('.restaurant-card__meta')
+    expect(meta).toBeInTheDocument()
+    expect(meta).toBeEmptyDOMElement()
   })
 })

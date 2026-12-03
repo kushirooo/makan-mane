@@ -19,7 +19,8 @@
   gap: 12px;
   width: min(100%, 360px);
   margin: auto;
-  padding: 36px 16px 20px;
+  /* The close button sits in the top 54 px, so the cylinder starts below it. */
+  padding: 58px 16px 20px;
   color: var(--maroon);
   background: var(--cream);
   border: 2px solid var(--maroon);
@@ -30,8 +31,9 @@
 /* The button looks 36 px square; the padding around it makes the tap area 44 px. */
 .fortune-modal__close {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
   display: grid;
   place-items: center;
   width: 44px;

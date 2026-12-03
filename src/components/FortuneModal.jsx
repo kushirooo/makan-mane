@@ -15,14 +15,13 @@ import './FortuneModal.css'
 
 const PILLS = [
   { name: 'saved', label: 'Saved', icon: true },
-  { name: 'budget', label: '$ • < RM10' },
   { name: 'campus', label: 'Campus' },
   { name: 'outside', label: 'Outside' },
 ]
 
 function CloseIcon() {
   return (
-    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <svg aria-hidden="true" focusable="false" width="20" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   )
@@ -183,7 +182,7 @@ function FortuneDialog({ onClose }) {
         <FortuneCylinder
           rollId={rollId}
           reduced={reduced}
-          disabled={rolling || status === 'match'}
+          disabled={rolling}
           buttonRef={cylinderRef}
           onRoll={roll}
         >
@@ -197,7 +196,7 @@ function FortuneDialog({ onClose }) {
             <Chip
               key={name}
               selected={filters[name]}
-              disabled={rolling || status === 'match'}
+              disabled={rolling}
               className="fortune-modal__pill"
               onClick={() => toggle(name)}
             >

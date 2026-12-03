@@ -3,7 +3,7 @@ import { detailStatusText, longTime, malaysiaClock, openStatus } from '../lib/ho
 import '../styles/index.css'
 import './HoursTable.css'
 
-// The table always starts on Monday, whatever the locale.
+// The list always starts on Monday, whatever the locale.
 const DAYS = [
   [1, 'Monday'],
   [2, 'Tuesday'],
@@ -39,14 +39,14 @@ function ChevronIcon() {
 }
 
 /**
- * The operating-hours row and its 7-day table. The row is the toggle: it starts collapsed
- * and opens the table below it. Days without slots read "Closed".
+ * The operating-hours row and its 7-day list. The row is the toggle: it starts collapsed
+ * and opens the list below it. Days without slots read "Closed".
  */
 export default function HoursTable({ hours = [], now = new Date(), className = '' }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const status = openStatus(hours, now)
-  const today = malaysiaClock(now).day
+  const todayDay = malaysiaClock(now).day
   const isOpen = status.state === 'open' || status.state === 'open24'
 
   return (
@@ -58,41 +58,55 @@ export default function HoursTable({ hours = [], now = new Date(), className = '
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="hours-table__label">Operating Hours</span>
-        <span className="hours-table__status">
-          {status.state !== 'unknown' && (
-            <span
-              className={`hours-table__dot ${isOpen ? 'hours-table__dot--open' : 'hours-table__dot--closed'}`}
-              aria-hidden="true"
-            />
-          )}
+        <span className="hours-table__label-container" >
+          <span className="hours-table__label-row">
+            <span className="hours-table__label">Operating Hours</span>
+            <span className="hours-table__status">
+              {status.state !== 'unknown' && (
+                <span
+                  className={`hours-table__dot ${isOpen ? 'hours-table__dot--open' : 'hours-table__dot--closed'}`}
+                  aria-hidden="true"
+                />
+
+              )}
+            </span>
+          </span>
           <span className="hours-table__status-text">{detailStatusText(status)}</span>
+
         </span>
         <span className={`hours-table__chevron${open ? ' hours-table__chevron--open' : ''}`} aria-hidden="true">
           <ChevronIcon />
         </span>
+
       </button>
 
       <div className="hours-table__panel" id={panelId} hidden={!open}>
-        <table className="hours-table__table">
-          <caption className="sr-only">Operating hours</caption>
-          <tbody>
-            {DAYS.map(([day, name]) => {
-              const slots = hours
-                .filter((slot) => slot.day === day)
-                .sort((a, b) => a.opens.localeCompare(b.opens))
-              return (
-                <tr
-                  key={day}
-                  className={`hours-table__row${day === today ? ' hours-table__row--today' : ''}`}
-                >
-                  <th scope="row">{name}</th>
-                  <td>{slots.length ? slots.map(slotText).join(', ') : 'Closed'}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <dl className="hours-table__list" aria-label="Operating hours">
+          {DAYS.map(([day, name]) => {
+            const slots = hours
+              .filter((slot) => slot.day === day)
+              .sort((a, b) => a.opens.localeCompare(b.opens))
+            const today = day === todayDay
+            return (
+              <div
+                key={day}
+                className={`hours-table__row${today ? ' hours-table__row--today' : ''}`}
+              >
+                <dt className="hours-table__day">
+                  {name}
+                  {today && <span className="sr-only"> (today)</span>}
+                </dt>
+                {slots.length ? (
+                  slots.map((slot) => (
+                    <dd key={slot.opens} className="hours-table__slot">{slotText(slot)}</dd>
+                  ))
+                ) : (
+                  <dd className="hours-table__slot hours-table__slot--closed">Closed</dd>
+                )}
+              </div>
+            )
+          })}
+        </dl>
       </div>
     </div>
   )

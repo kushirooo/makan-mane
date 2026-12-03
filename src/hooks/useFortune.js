@@ -21,8 +21,7 @@ function prefersReducedMotion() {
  * `status` is 'idle' | 'rolling' | 'match' | 'no_match' | 'no_saved' | 'error'. A roll sends
  * its request when it starts and settles when both the response has arrived and the
  * animation's 1.0 s mark has passed, whichever is later. With reduced motion there is no
- * animation to wait for. After a match the popup stays as it is; the user closes and
- * reopens it to roll again.
+ * animation to wait for. Tapping again after any outcome starts a new roll.
  */
 export function useFortune() {
   const { ids } = useSaved()
@@ -70,12 +69,9 @@ export function useFortune() {
 
     Promise.all([request, gate]).then(([outcome]) => {
       if (!mounted.current) return
-      if (outcome.status === 'match') {
-        setState({ status: 'match', restaurant: outcome.restaurant })
-        return
-      }
+      // Every outcome, a match included, frees the cylinder for the next roll.
       locked.current = false
-      setState({ status: outcome.status, restaurant: null })
+      setState({ status: outcome.status, restaurant: outcome.status === 'match' ? outcome.restaurant : null })
     })
   }, [filters, ids])
 

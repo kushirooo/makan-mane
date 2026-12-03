@@ -198,3 +198,11 @@ test('the controls are at least 44 px and the text is at least 12 px', async ({ 
   ))
   expect(smallest).toBeGreaterThanOrEqual(12)
 })
+
+test('the cylinder does not overlap the close button, so the close button always wins a tap', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Roll for a place' }).click()
+  const close = await page.getByRole('button', { name: 'Close' }).boundingBox()
+  const cylinder = await page.getByRole('button', { name: /Tap the cylinder/i }).boundingBox()
+  expect(close.y + close.height).toBeLessThanOrEqual(cylinder.y)
+})

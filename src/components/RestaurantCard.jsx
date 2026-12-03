@@ -48,12 +48,11 @@ export default function RestaurantCard({
 
       <div className="restaurant-card__body">
         <Heading className="restaurant-card__title">{restaurant.name}</Heading>
-        {(details || status) && (
-          <div className="restaurant-card__meta">
-            {details && <span className="restaurant-card__meta-line">{details}</span>}
-            {status && <span className="restaurant-card__meta-line">{status}</span>}
-          </div>
-        )}
+        {/* Always rendered: it keeps room for both lines, so cards match in height. */}
+        <div className="restaurant-card__meta">
+          {details && <span className="restaurant-card__meta-line">{details}</span>}
+          {status && <span className="restaurant-card__meta-line">{status}</span>}
+        </div>
       </div>
     </Link>
   )

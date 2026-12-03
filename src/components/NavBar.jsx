@@ -11,8 +11,7 @@ export default function NavBar({ onFortune, className = '' }) {
   return (
     <nav className={`nav-bar ${className}`.trim()} aria-label="Main">
       <NavLink to="/" end className={tabClass}>
-        <HomeIcon />
-        <span className="nav-bar__label">Home</span>
+        <HomeIcon />        
       </NavLink>
 
       <button
@@ -26,7 +25,6 @@ export default function NavBar({ onFortune, className = '' }) {
 
       <NavLink to="/saved" className={tabClass}>
         <HeartIcon />
-        <span className="nav-bar__label">Saved</span>
       </NavLink>
     </nav>
   )
