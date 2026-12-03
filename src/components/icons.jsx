@@ -12,7 +12,7 @@ export function SearchIcon({ size = 18, className = '' }) {
   )
 }
 
-export function HomeIcon({ size = 18, className = '' }) {
+export function HomeIcon({ size = 24, className = '' }) {
   return (
     <svg {...base} className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m3 10.8 9-7.2 9 7.2" />
@@ -22,7 +22,7 @@ export function HomeIcon({ size = 18, className = '' }) {
   )
 }
 
-export function HeartIcon({ size = 18, className = '' }) {
+export function HeartIcon({ size = 24, className = '' }) {
   return (
     <svg {...base} className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20.8 5.6a5.1 5.1 0 0 0-7.2 0L12 7.2l-1.6-1.6a5.1 5.1 0 1 0-7.2 7.2L12 21l8.8-8.2a5.1 5.1 0 0 0 0-7.2Z" />
@@ -30,7 +30,7 @@ export function HeartIcon({ size = 18, className = '' }) {
   )
 }
 
-export function DiceIcon({ size = 26, className = '' }) {
+export function DiceIcon({ size = 35, className = '' }) {
   return (
     <svg {...base} className={className} width={size} height={size} viewBox="0 0 24 24" fill="none">
       <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="2" />
@@ -43,7 +43,7 @@ export function DiceIcon({ size = 26, className = '' }) {
   )
 }
 
-export function StarIcon({ size = 12, className = '' }) {
+export function StarIcon({ size = 20, className = '' }) {
   return (
     <svg {...base} className={className} width={size} height={size} viewBox="0 0 24 24">
       <path

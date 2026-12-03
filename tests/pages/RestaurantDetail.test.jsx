@@ -327,8 +327,9 @@ describe('Restaurant detail open status', () => {
     fireEvent.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('rowheader', { name: 'Monday' })).toBeInTheDocument()
-    expect(screen.getByRole('rowheader', { name: 'Friday' })).toBeInTheDocument()
+    const days = screen.getAllByRole('term').map((dt) => dt.firstChild.textContent)
+    expect(days[0]).toBe('Monday')
+    expect(days).toContain('Friday')
   })
 })
 

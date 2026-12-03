@@ -5,10 +5,9 @@
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 4px;
-  width: min(calc(100% - 32px), 398px);
-  padding: 6px 8px;
+  align-items:center;
+  width: min(calc(100% - 100px), 300px);
+  padding: 6px 10px;
   background: var(--cream);
   border: var(--border);
   border-radius: var(--radius-pill);
@@ -18,12 +17,13 @@
 
 .nav-bar__tab {
   display: inline-flex;
-  align-items: center;
+  align-items:center;
   justify-content: center;
   gap: 6px;
+  margin:auto;
   min-width: 44px;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 6px 30px;
   color: var(--maroon);
   border-radius: var(--radius-pill);
   font-size: 13px;
@@ -32,20 +32,13 @@
   text-decoration: none;
 }
 
-.nav-bar__tab:first-of-type {
-  justify-self: start;
-}
-
-.nav-bar__tab:last-of-type {
-  justify-self: end;
-}
 
 .nav-bar__tab--active {
   background: var(--yellow);
 }
 
 .nav-bar__label {
-  white-space: nowrap;
+  white-space: pre-line;
 }
 
 .nav-bar__fortune {

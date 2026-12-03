@@ -12,7 +12,9 @@ const HOURS = [
   { day: 5, opens: '09:00', closes: '17:00' },
 ]
 
-const row = (name) => screen.getByRole('row', { name: new RegExp(name) })
+// One line per day: the day term and its slots, grouped in a row.
+const term = (name) => screen.getAllByRole('term').find((dt) => dt.firstChild.textContent === name)
+const row = (name) => term(name).closest('.hours-table__row')
 
 describe('HoursTable', () => {
   it('is collapsed by default and toggles with aria-expanded', () => {
@@ -20,24 +22,24 @@ describe('HoursTable', () => {
 
     const toggle = screen.getByRole('button', { name: /Operating Hours/ })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('term')).toHaveLength(0)
 
     fireEvent.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('term')).toHaveLength(7)
 
     fireEvent.click(toggle)
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('term')).toHaveLength(0)
   })
 
   it('lists Monday first through Sunday', () => {
     render(<HoursTable hours={HOURS} now={NOW} />)
     fireEvent.click(screen.getByRole('button', { name: /Operating Hours/ }))
 
-    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+    expect(screen.getAllByRole('term').map((cell) => cell.firstChild.textContent)).toEqual([
       'Monday',
       'Tuesday',
       'Wednesday',
@@ -52,7 +54,10 @@ describe('HoursTable', () => {
     render(<HoursTable hours={HOURS} now={NOW} />)
     fireEvent.click(screen.getByRole('button', { name: /Operating Hours/ }))
 
-    expect(within(row('Tuesday')).getByText('11:00 am – 3:00 pm, 6:00 pm – 10:00 pm')).toBeInTheDocument()
+    expect(within(row('Tuesday')).getAllByRole('definition').map((slot) => slot.textContent)).toEqual([
+      '11:00 am – 3:00 pm',
+      '6:00 pm – 10:00 pm',
+    ])
     expect(within(row('Wednesday')).getByText('Closed')).toBeInTheDocument()
     expect(within(row('Sunday')).getByText('Closed')).toBeInTheDocument()
   })
@@ -70,6 +75,15 @@ describe('HoursTable', () => {
 
     expect(row('Friday')).toHaveClass('hours-table__row--today')
     expect(row('Thursday')).not.toHaveClass('hours-table__row--today')
+    expect(term('Friday')).toHaveTextContent('Friday (today)')
+  })
+
+  it('uses a description list, not a table', () => {
+    const { container } = render(<HoursTable hours={HOURS} now={NOW} />)
+    fireEvent.click(screen.getByRole('button', { name: /Operating Hours/ }))
+
+    expect(container.querySelector('table')).not.toBeInTheDocument()
+    expect(container.querySelector('dl.hours-table__list')).toHaveAttribute('aria-label', 'Operating hours')
   })
 
   it('shows the open status and its dot', () => {

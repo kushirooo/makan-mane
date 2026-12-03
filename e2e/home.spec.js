@@ -39,3 +39,12 @@ test('the home search bar opens the search screen', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/search$/)
 })
+
+test('cards in a row have the same height whether or not they have hours', async ({ page }) => {
+  await page.goto('/')
+  const cards = page.locator('.home__row').first().locator('.restaurant-card')
+  await expect(cards.first()).toBeVisible()
+  const heights = await cards.evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)))
+  expect(heights.length).toBeGreaterThan(1)
+  expect(new Set(heights).size).toBe(1)
+})

@@ -22,11 +22,26 @@
   line-height: 1.2;
 }
 
+.hours-table__label-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.hours-table__label-row {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  width: 100%;
+  
+}
+
 .hours-table__status {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  width: fit-content;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
@@ -69,33 +84,68 @@
 
 .hours-table__panel {
   padding: 0 16px 14px;
+  border-radius: var(--radius-card);
 }
 
-.hours-table__table {
-  width: 100%;
+/* A cream card with one line per day: the day on the left, its slots stacked on the right. */
+.hours-table__list {
+  margin: 0;
+  padding: 4px 0;
   background: var(--cream);
-  border: 1.5px solid var(--maroon);
-  border-collapse: collapse;
+  border-radius: var(--radius-card);
   font-size: 13px;
   line-height: 1.35;
 }
 
-.hours-table__table th,
-.hours-table__table td {
-  padding: 9px 12px;
+.hours-table__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  column-gap: 12px;
+  margin: 6px 6px;
+  padding: 8px 10px;
   color: var(--maroon);
-  text-align: left;
-  vertical-align: top;
-  border: 1px solid var(--maroon);
+  border-radius: 8px;
 }
 
-.hours-table__table th {
-  width: 40%;
+.hours-table__row + .hours-table__row::before {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  left: 10px;
+  height: 1px;
+  background: rgba(122, 15, 20, 0.12);
+  content: '';
+}
+
+.hours-table__day {
+  grid-column: 1;
   font-weight: 500;
 }
 
-.hours-table__row--today th,
-.hours-table__row--today td {
-  background: rgba(122, 15, 20, 0.08);
+.hours-table__slot {
+  grid-column: 2;
+  margin: 0;
+  text-align: right;
+}
+
+.hours-table__slot--closed {
+  color: rgba(122, 15, 20, 0.7);
+}
+
+/* Today stands out as a yellow band, like the active tab. */
+.hours-table__row--today {
+  background: var(--yellow);
+}
+
+/* No divider touches the yellow band. */
+.hours-table__row--today::before,
+.hours-table__row--today + .hours-table__row::before {
+  display: none;
+}
+
+.hours-table__row--today .hours-table__day,
+.hours-table__row--today .hours-table__slot {
+  color: var(--maroon);
   font-weight: 700;
 }

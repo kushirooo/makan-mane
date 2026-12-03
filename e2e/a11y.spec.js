@@ -130,7 +130,7 @@ test.describe('axe with reduced motion', () => {
     const toggle = page.getByRole('button', { name: /Operating Hours/ })
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByRole('rowheader', { name: 'Sunday' })).toBeVisible()
+    await expect(page.locator('.hours-table__day', { hasText: 'Sunday' })).toBeVisible()
     await expectNoBlockingViolations(page, testInfo)
   })
 
@@ -261,7 +261,7 @@ const SCREENS = [
       await page.goto('/restaurant/1')
       await detailReady(page)
       await page.getByRole('button', { name: /Operating Hours/ }).click()
-      await expect(page.getByRole('rowheader', { name: 'Sunday' })).toBeVisible()
+      await expect(page.locator('.hours-table__day', { hasText: 'Sunday' })).toBeVisible()
     },
   },
   {

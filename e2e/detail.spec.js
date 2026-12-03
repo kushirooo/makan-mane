@@ -37,15 +37,17 @@ test('the hours table starts collapsed and opens on tap', async ({ page }) => {
 
   const toggle = page.getByRole('button', { name: /Operating Hours/ })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByRole('rowheader', { name: 'Monday' })).toHaveCount(0)
+  await expect(page.locator('.hours-table__day', { hasText: 'Monday' })).toBeHidden()
 
   await toggle.click()
 
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByRole('rowheader', { name: 'Monday' })).toBeVisible()
-  await expect(page.getByRole('rowheader', { name: 'Sunday' })).toBeVisible()
-  await expect(page.getByRole('row', { name: /Monday/ })).toContainText('11:00 am – 3:00 pm, 6:00 pm – 10:00 pm')
-  await expect(page.getByRole('row', { name: /Sunday/ })).toContainText('Closed')
+  const day = (name) => page.locator('.hours-table__row', { has: page.locator('.hours-table__day', { hasText: name }) })
+  await expect(day('Monday')).toBeVisible()
+  await expect(day('Sunday')).toBeVisible()
+  await expect(day('Monday').locator('.hours-table__slot')).toHaveText(['11:00 am – 3:00 pm', '6:00 pm – 10:00 pm'])
+  await expect(day('Sunday')).toContainText('Closed')
+  await expect(page.locator('.hours-table table')).toHaveCount(0)
 })
 
 test('saving the place fills the heart and persists across a reload', async ({ page }) => {

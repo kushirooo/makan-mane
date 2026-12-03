@@ -2,13 +2,12 @@
 .walk-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   max-width: 100%;
   padding: 4px 8px;
   border-radius: var(--radius-pill);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -16,6 +15,11 @@
   color: var(--yellow);
   background: var(--maroon);
 }
+
+.rating-pill__text{
+  padding-top:2px;
+}
+
 
 .walk-pill {
   color: var(--maroon);
