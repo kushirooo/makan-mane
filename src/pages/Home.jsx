@@ -71,6 +71,16 @@ function Home() {
           </div>
         )}
       </main>
+
+      <footer className="home__credit">
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Place data © OpenStreetMap contributors
+        </a>
+      </footer>
     </div>
   )
 }
