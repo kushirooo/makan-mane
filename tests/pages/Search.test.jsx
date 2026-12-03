@@ -41,6 +41,8 @@ const locations = [
   location(11, 'FS', 'fakulti'),
   location(12, 'FABU', 'fakulti'),
   location(13, 'FEST', 'fakulti'),
+  location(16, 'Arked Meranti', 'arked'),
+  location(17, 'Arked Angkasa', 'arked'),
   location(14, 'Taman Universiti', 'luar'),
   location(15, 'Taman Pulai Perdana', 'luar'),
 ]
@@ -98,7 +100,28 @@ describe('Search filter groups', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
       .toEqual(['Food Types', 'Location', 'Price'])
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
-      .toEqual(['College', 'Faculty', 'Out of Campus'])
+      .toEqual(['College', 'Faculty', 'Arked', 'Out of Campus'])
+  })
+
+  it('shows the Arked chips by name, after Faculty and before Out of Campus', async () => {
+    await renderWithOptions()
+
+    const arked = screen.getByRole('region', { name: 'Arked' })
+    expect(within(arked).getAllByRole('button').map((chip) => chip.textContent))
+      .toEqual(['Arked Meranti', 'Arked Angkasa'])
+    const faculty = screen.getByRole('region', { name: 'Faculty' })
+    const outside = screen.getByRole('region', { name: 'Out of Campus' })
+    expect(faculty.compareDocumentPosition(arked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(arked.compareDocumentPosition(outside) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sends a picked Arked chip as a location id', async () => {
+    await renderWithOptions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Arked Angkasa' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(screen.getByTestId('probe')).toHaveTextContent('/results?loc=17')
   })
 
   it('shows the first chips of each group in the order returned, with location codes', async () => {

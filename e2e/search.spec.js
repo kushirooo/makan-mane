@@ -150,3 +150,40 @@ test('tapping the search text opens the filter screen with the same filters', as
   await expect(page).toHaveURL(/\/search\?q=Sample%20Place%2001$/)
   await expect(searchBox(page)).toHaveValue('Sample Place 01')
 })
+
+test('the Arked chips come after Faculty, and picking one returns only places tagged with it', async ({ page }) => {
+  await page.goto('/search')
+
+  const titles = page.getByRole('heading', { level: 3 })
+  await expect(titles).toHaveText(['College', 'Faculty', 'Arked', 'Out of Campus'])
+
+  await page.getByRole('button', { name: 'Arked Meranti' }).click()
+  await submit(page).click()
+
+  await expect(page).toHaveURL(/\/results\?loc=\d+$/)
+  await expect(cards(page)).toHaveCount(1)
+  await expect(cards(page).first()).toContainText('Sample Place 15')
+})
+
+test('a college chip also finds a place whose main location is an arked', async ({ page }) => {
+  await page.goto('/search')
+
+  await page.getByRole('button', { name: 'KTF', exact: true }).click()
+  await submit(page).click()
+
+  await expect(cards(page)).toHaveCount(2)
+  await expect(cards(page).filter({ hasText: 'Sample Place 06' })).toHaveCount(1)
+  await expect(cards(page).filter({ hasText: 'Sample Place 15' })).toHaveCount(1)
+})
+
+test('two chips in one location group match places with either tag', async ({ page }) => {
+  await page.goto('/search')
+
+  await page.getByRole('button', { name: 'Arked Angkasa' }).click()
+  await page.getByRole('button', { name: 'Arked Merbau' }).click()
+  await submit(page).click()
+
+  await expect(cards(page)).toHaveCount(2)
+  await expect(cards(page).filter({ hasText: 'Sample Place 04' })).toHaveCount(1)
+  await expect(cards(page).filter({ hasText: 'Sample Place 17' })).toHaveCount(1)
+})

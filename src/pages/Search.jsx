@@ -15,6 +15,7 @@ const PRICE_LEVELS = [1, 2, 3, 4]
 const LOCATION_GROUPS = [
   { key: 'kolej', title: 'College' },
   { key: 'fakulti', title: 'Faculty' },
+  { key: 'arked', title: 'Arked' },
   { key: 'luar', title: 'Out of Campus' },
 ]
 

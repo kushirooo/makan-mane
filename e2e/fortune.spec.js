@@ -6,7 +6,7 @@ const RPC = '/rpc/random_restaurant'
 const isRoll = (request) => request.method() === 'POST' && request.url().includes(RPC)
 
 // Seeded places: 1, 2, 8, 12 and 16 cost under RM10; 13, 14 and 19 are outside the campus.
-const CAMPUS = ['kolej', 'fakulti']
+const CAMPUS = ['kolej', 'fakulti', 'arked']
 
 async function openFortune(page) {
   await page.goto('/')
@@ -118,7 +118,7 @@ test('the price pill sends price level 1 and returns a cheap place', async ({ pa
   await expect(dialog.getByRole('link', { name: /Sample Place/ })).toBeVisible()
 })
 
-test('Campus sends the college and faculty groups', async ({ page }) => {
+test('Campus sends the college, faculty and arked groups', async ({ page }) => {
   const dialog = await openFortune(page)
 
   await dialog.getByRole('button', { name: 'Campus' }).click()
