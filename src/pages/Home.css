@@ -75,3 +75,19 @@
 .home__state {
   margin-top: 8px;
 }
+
+/* Credit for the map data behind names, places and hours. */
+.home__credit {
+  display: flex;
+  justify-content: center;
+  padding: 8px 16px 0;
+}
+
+.home__credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--card-subtext);
+  font-size: 12px;
+  text-decoration: underline;
+}

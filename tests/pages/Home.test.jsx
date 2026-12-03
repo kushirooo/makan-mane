@@ -160,3 +160,18 @@ describe('Home navigation', () => {
     expect(await screen.findByText('Search screen')).toBeInTheDocument()
   })
 })
+
+describe('Home credit', () => {
+  it('credits OpenStreetMap at the bottom of the page, in every state', async () => {
+    getHome.mockResolvedValue(sections)
+
+    renderHome()
+
+    const link = screen.getByRole('link', { name: /OpenStreetMap contributors/ })
+    expect(link).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link.closest('footer')).toBeInTheDocument()
+    await screen.findByText('Nak Dekat² Jer')
+    expect(link).toBeVisible()
+  })
+})
