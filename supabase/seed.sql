@@ -14,7 +14,17 @@ insert into locations (code, name, location_group, sort_order) values
   ('FABU', 'Fakulti Alam Bina dan Ukur', 'fakulti', 11),
   ('FEST', 'Fakulti Sains Pendidikan dan Teknologi', 'fakulti', 12),
   ('Taman Universiti', 'Taman Universiti', 'luar', 13),
-  ('Taman Pulai Perdana', 'Taman Pulai Perdana', 'luar', 14);
+  ('Taman Pulai Perdana', 'Taman Pulai Perdana', 'luar', 14),
+  ('KTDI', 'Kolej Tun Dr Ismail', 'kolej', 15),
+  ('KTHO', 'Kolej Tun Hussein Onn', 'kolej', 16),
+  ('K9', 'Kolej 9', 'kolej', 17),
+  ('K10', 'Kolej 10', 'kolej', 18),
+  ('Arked Meranti', 'Arked Meranti', 'arked', 19),
+  ('Arked Angkasa', 'Arked Angkasa', 'arked', 20),
+  ('Arked Lestari', 'Arked Lestari', 'arked', 21),
+  ('Arked KDSE', 'Arked KDSE', 'arked', 22),
+  ('Arked Merbau', 'Arked Merbau', 'arked', 23),
+  ('Arked Cengal', 'Arked Cengal', 'arked', 24);
 
 insert into food_types (name, sort_order) values
   ('Nasi Campur', 1),
@@ -55,9 +65,9 @@ from (values
   ('Sample Place 12', 'Jalan Contoh 12, Skudai, Johor', 1.5700, 103.6600, 2, 1, 'non_halal', false, false, 'FEST', null, null, '{}', '2026-11-29', true),
   ('Sample Place 13', 'Jalan Contoh 13, Taman Universiti, Johor', 1.5750, 103.6700, null, 2, 'halal', false, false, 'Taman Universiti', null, null, '{"instagram":"https://example.com/instagram/sampleplace13"}', '2026-11-20', true),
   ('Sample Place 14', 'Jalan Contoh 14, Taman Pulai Perdana, Johor', 1.5800, 103.6800, null, 3, null, false, false, 'Taman Pulai Perdana', null, null, '{}', '2026-11-21', true),
-  ('Sample Place 15', 'Jalan Contoh 15, Skudai, Johor', 1.5595, 103.6385, 5, 4, 'halal', false, false, 'KDSE', null, null, '{}', '2026-11-22', true),
+  ('Sample Place 15', 'Jalan Contoh 15, Skudai, Johor', 1.5595, 103.6385, 5, 4, 'halal', false, false, 'Arked Meranti', null, null, '{}', '2026-11-22', true),
   ('Sample Place 16', 'Jalan Contoh 16, Skudai, Johor', 1.5615, 103.6425, 6, 1, 'non_halal', false, false, 'KTR', null, null, '{}', '2026-11-23', true),
-  ('Sample Place 17', 'Jalan Contoh 17, Skudai, Johor', 1.5665, 103.6525, 4, 2, null, true, false, 'FKM', null, null, '{}', '2026-11-24', true),
+  ('Sample Place 17', 'Jalan Contoh 17, Skudai, Johor', 1.5665, 103.6525, 4, 2, null, true, false, 'Arked Angkasa', null, null, '{}', '2026-11-24', true),
   ('Sample Place 18', 'Jalan Contoh 18, Skudai, Johor', 1.5685, 103.6565, 8, 3, 'halal', false, false, 'FS', null, null, '{}', '2026-11-25', true),
   ('Sample Place 19', 'Jalan Contoh 19, Taman Universiti, Johor', 1.5755, 103.6705, null, 4, 'non_halal', false, false, 'Taman Universiti', null, null, '{"facebook":"https://example.com/facebook/sampleplace19"}', '2026-11-26', true),
   ('Sample Place 20', 'Jalan Contoh 20, Skudai, Johor', 1.5695, 103.6585, 20, 2, 'halal', false, false, 'FABU', null, null, '{}', '2026-11-27', false)
@@ -100,6 +110,21 @@ from (values
 ) as v(restaurant_name, food_type_name, sort_order)
 join restaurants r on r.name = v.restaurant_name
 join food_types f on f.name = v.food_type_name;
+
+-- Extra location tags. The main location above stays the one shown on cards and used for
+-- walking time; a place is found by any of its tags.
+insert into restaurant_locations (restaurant_id, location_id, sort_order)
+select r.id, l.id, v.sort_order
+from (values
+  ('Sample Place 15', 'KTF', 1),
+  ('Sample Place 15', 'KRP', 2),
+  ('Sample Place 17', 'KTDI', 1),
+  ('Sample Place 17', 'K9', 2),
+  ('Sample Place 04', 'Arked Merbau', 1),
+  ('Sample Place 11', 'Arked Lestari', 1)
+) as v(restaurant_name, location_code, sort_order)
+join restaurants r on r.name = v.restaurant_name
+join locations l on l.code = v.location_code;
 
 insert into opening_hours (restaurant_id, day_of_week, opens_at, closes_at)
 select r.id, v.day_of_week, v.opens_at::time, v.closes_at::time

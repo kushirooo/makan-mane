@@ -16,7 +16,7 @@ import { cardStatusText, detailStatusText, openStatus } from '../../src/lib/hour
 const BASE = process.env.VITE_SUPABASE_URL ?? process.env.REST_URL ?? 'http://127.0.0.1:3901'
 
 const CARD_KEYS = ['cover_image_path', 'food_type_ids', 'halal_status', 'hours', 'id', 'is_vegan', 'is_vegetarian', 'location_group',
-  'location_id', 'name', 'price_level', 'primary_food_type', 'rating_avg', 'review_count', 'walking_minutes']
+  'location_groups', 'location_id', 'location_ids', 'name', 'price_level', 'primary_food_type', 'rating_avg', 'review_count', 'walking_minutes']
 
 test('home: sections in order, max 10 cards, hidden places and empty sections left out', async () => {
   const home = await api.getHome()
@@ -37,12 +37,20 @@ test('home: sections in order, max 10 cards, hidden places and empty sections le
   assert.equal(noReviews.review_count, 0)
   assert.deepEqual(noReviews.food_type_ids, [3])
   assert.deepEqual(home[0].restaurants[2].hours, [])
+  assert.deepEqual([first.location_ids, first.location_groups], [[1], ['kolej']], 'one location: just the main one')
+  const tagged = home[0].restaurants[3]
+  assert.equal(tagged.id, 4)
+  assert.equal(tagged.location_id, 5, 'the main location stays the one on the card')
+  assert.equal(tagged.location_group, 'arked')
+  assert.deepEqual(tagged.location_ids, [5, 4], 'main first, then the extra tags, no repeats')
+  assert.deepEqual(tagged.location_groups, ['arked', 'kolej'], 'distinct groups')
 })
 
 test('filter options are sorted for chips', async () => {
   const { foodTypes, locations } = await api.getFilterOptions()
   assert.deepEqual(foodTypes.map(f => f.name), ['Nasi Campur', 'Ayam Gepuk', 'Western'])
-  assert.deepEqual(locations.map(l => [l.code, l.location_group]), [['KTR', 'kolej'], ['FKE', 'fakulti'], ['TU', 'luar']])
+  assert.deepEqual(locations.map(l => [l.code, l.location_group]), [['KTR', 'kolej'], ['FKE', 'fakulti'], ['TU', 'luar'],
+    ['KTF', 'kolej'], ['Arked Meranti', 'arked']])
 })
 
 test('results: pages of 20 in a stable order, ending with nextPage null', async () => {
@@ -67,6 +75,24 @@ test('results: filters combine with AND across groups and OR inside a group', as
   const both = await api.searchRestaurants({ locationIds: [1, 2], priceLevels: [2] })
   assert.ok(both.restaurants.length > 0)
   assert.ok(both.restaurants.every(r => r.price_level === 2 && r.location_id !== 3))
+})
+
+test('results: an extra location tag matches, the main location stays on the card', async () => {
+  const ktf = await api.searchRestaurants({ locationIds: [4] })
+  assert.deepEqual(ktf.restaurants.map(r => r.id), [4], 'place 4 is in an arked but also tagged KTF')
+  assert.equal(ktf.restaurants[0].location_id, 5)
+  const arked = await api.searchRestaurants({ locationIds: [5] })
+  assert.deepEqual(arked.restaurants.map(r => r.id), [4])
+  const either = await api.searchRestaurants({ locationIds: [4, 3] })
+  assert.ok(either.restaurants.some(r => r.id === 4), 'OR inside the group keeps the tagged place')
+  assert.ok(either.restaurants.some(r => r.location_id === 3), 'and the places of the other chip')
+  assert.ok(either.restaurants.every(r => r.id === 4 || r.location_id === 3))
+  const both = await api.searchRestaurants({ locationIds: [4], priceLevels: [1] })
+  assert.deepEqual(both.restaurants.map(r => r.id), [4], 'AND with price keeps a match')
+  const none = await api.searchRestaurants({ locationIds: [4], priceLevels: [2] })
+  assert.deepEqual(none.restaurants, [], 'AND with price drops it')
+  const food = await api.searchRestaurants({ locationIds: [4], foodTypeIds: [3] })
+  assert.deepEqual(food.restaurants, [], 'AND with food type drops it')
 })
 
 test('results: text matches name only, ignores case, and % _ \\ * match as typed', async () => {
@@ -144,6 +170,27 @@ test('add a review: accepted without reading back, stays hidden, server rejects 
   assert.ok(update.error && del.error)
 })
 
+test('location tags: anon can read them but not write them, and not those of a hidden place', async () => {
+  const read = await supabase.from('restaurant_locations').select('restaurant_id, location_id, sort_order')
+    .eq('restaurant_id', 4).order('sort_order')
+  assert.equal(read.error, null)
+  assert.deepEqual(read.data, [
+    { restaurant_id: 4, location_id: 5, sort_order: 0 },
+    { restaurant_id: 4, location_id: 4, sort_order: 1 },
+  ])
+  const hidden = await supabase.from('restaurant_locations').select('location_id').eq('restaurant_id', 26)
+  assert.equal(hidden.error, null)
+  assert.deepEqual(hidden.data, [], 'tags of an inactive place are not readable')
+  const ins = await supabase.from('restaurant_locations').insert({ restaurant_id: 2, location_id: 4 })
+  const upd = await supabase.from('restaurant_locations').update({ sort_order: 9 }).eq('restaurant_id', 4)
+  const del = await supabase.from('restaurant_locations').delete().eq('restaurant_id', 4)
+  assert.ok(ins.error, 'insert refused')
+  assert.ok(upd.error, 'update refused')
+  assert.ok(del.error, 'delete refused')
+  const after = await supabase.from('restaurant_locations').select('location_id').eq('restaurant_id', 4)
+  assert.equal(after.data.length, 2, 'nothing was changed or removed')
+})
+
 test('saved: keeps saved order, reports ids the server no longer has, no request when empty', async () => {
   const saved = await api.getSavedRestaurants([5, 26, 1, 9999])
   assert.deepEqual(saved.restaurants.map(r => r.id), [5, 1])
@@ -161,9 +208,12 @@ test('fortune: filters, empty saved list, and no match', async () => {
   const outside = await api.rollFortune({ outside: true })
   assert.equal(outside.restaurant.location_group, 'luar')
   const campus = await api.rollFortune({ campus: true, budget: true })
-  assert.ok(['kolej', 'fakulti'].includes(campus.restaurant.location_group))
+  assert.ok(campus.restaurant.location_groups.some(g => ['kolej', 'fakulti', 'arked'].includes(g)))
   assert.equal(campus.restaurant.price_level, 1)
   assert.deepEqual(Object.keys(campus.restaurant).sort(), CARD_KEYS)
+  const arkedCampus = await api.rollFortune({ saved: true, savedIds: [4], campus: true })
+  assert.equal(arkedCampus.restaurant.id, 4, 'a place only in an arked and a college counts as campus')
+  assert.deepEqual(await api.rollFortune({ saved: true, savedIds: [4], outside: true }), { status: 'no_match' })
   assert.equal((await api.rollFortune({ saved: true, savedIds: [1] })).restaurant.id, 1)
   assert.deepEqual(await api.rollFortune({ saved: true, savedIds: [26] }), { status: 'no_match' })
   const ids = new Set()

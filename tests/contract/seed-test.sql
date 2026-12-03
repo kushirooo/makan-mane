@@ -4,7 +4,9 @@
 insert into locations (code, name, location_group, sort_order) values
   ('KTR', 'Kolej Tun Razak', 'kolej', 1),
   ('FKE', 'Fakulti Kejuruteraan Elektrik', 'fakulti', 2),
-  ('TU',  'Taman Universiti', 'luar', 3);
+  ('TU',  'Taman Universiti', 'luar', 3),
+  ('KTF', 'Kolej Tun Fatimah', 'kolej', 4),
+  ('Arked Meranti', 'Arked Meranti', 'arked', 5);
 insert into food_types (name, sort_order) values ('Nasi Campur', 1), ('Ayam Gepuk', 2), ('Western', 3);
 
 -- id 1..25 active, 26 hidden
@@ -19,6 +21,11 @@ from generate_series(1, 25) g;
 update restaurants set name = 'Kafe 100% Sedap' where id = 24;
 update restaurants set name = 'Nasi_Lemak Corner' where id = 25;
 insert into restaurants (name, price_level, location_id, is_active) values ('Hidden Place', 1, 1, false);
+
+-- Place 4 sits in an arked and is also tagged KTF; its main location is repeated as a
+-- tag on purpose. The hidden place carries a tag so its tags can be checked for privacy.
+update restaurants set location_id = 5 where id = 4;
+insert into restaurant_locations (restaurant_id, location_id, sort_order) values (4, 5, 0), (4, 4, 1), (26, 4, 0);
 
 insert into restaurant_food_types values (1, 2, 1), (1, 1, 0), (2, 3, 0), (26, 1, 0);
 insert into opening_hours (restaurant_id, day_of_week, opens_at, closes_at) values

@@ -5,7 +5,7 @@ import { supabase } from './supabase.js';
 export const PAGE_SIZE = 20;
 
 const CARD = 'id, name, cover_image_path, price_level, walking_minutes, halal_status, is_vegetarian, is_vegan, '
-  + 'location_id, location_group, rating_avg, review_count, food_type_ids, primary_food_type, hours';
+  + 'location_id, location_group, location_ids, location_groups, rating_avg, review_count, food_type_ids, primary_food_type, hours';
 const REVIEW = 'id, username, rating, body, created_at';
 
 export class ApiError extends Error {
@@ -72,7 +72,7 @@ export async function getHome() {
   return sections;
 }
 
-/** Search screen chips. Location chips are grouped by the app: kolej, fakulti, luar. */
+/** Search screen chips. Location chips are grouped by the app: kolej, fakulti, arked, luar. */
 export async function getFilterOptions() {
   const [foodTypes, locations] = await Promise.all([
     run(supabase.from('food_types').select('id, name').order('sort_order').order('id')),
@@ -81,7 +81,11 @@ export async function getFilterOptions() {
   return { foodTypes, locations };
 }
 
-/** Results. Groups combine with AND, chips in one group with OR. page starts at 0. */
+/**
+ * Results. Groups combine with AND, chips in one group with OR. page starts at 0.
+ * A place has one main location and can carry extra location tags; a location chip
+ * matches any of them.
+ */
 export async function searchRestaurants({ text = '', foodTypeIds = [], locationIds = [], priceLevels = [], page = 0 } = {}) {
   let query = supabase.from('restaurant_cards').select(CARD);
   const trimmed = text.trim();
@@ -94,7 +98,7 @@ export async function searchRestaurants({ text = '', foodTypeIds = [], locationI
       : query.ilike('name', `%${escapeLike(trimmed)}%`);
   }
   if (foodTypeIds.length) query = query.overlaps('food_type_ids', foodTypeIds);
-  if (locationIds.length) query = query.in('location_id', locationIds);
+  if (locationIds.length) query = query.overlaps('location_ids', locationIds);
   if (priceLevels.length) query = query.in('price_level', priceLevels);
   const from = page * PAGE_SIZE;
   const restaurants = await run(query.order('name').order('id').range(from, from + PAGE_SIZE - 1));
@@ -107,7 +111,8 @@ export async function getRestaurant(id) {
     run(supabase.from('restaurants')
       .select('id, name, address, lat, lng, walking_minutes, price_level, halal_status, is_vegetarian, is_vegan, '
         + 'cover_image_path, maps_url, social_links, last_verified, '
-        + 'location:locations (id, code, name, location_group), '
+        // Name the foreign key: restaurant_locations also links places to locations.
+        + 'location:locations!restaurants_location_id_fkey (id, code, name, location_group), '
         + 'food_types:restaurant_food_types (sort_order, food_type:food_types (id, name)), '
         + 'opening_hours (day_of_week, opens_at, closes_at), '
         + 'menu_images (id, image_path, sort_order)')
@@ -200,7 +205,7 @@ export async function rollFortune({ saved = false, savedIds = [], budget = false
   const params = {};
   if (saved) params.p_ids = savedIds;
   if (budget) params.p_max_price = 1;
-  if (campus !== outside) params.p_location_groups = campus ? ['kolej', 'fakulti'] : ['luar'];
+  if (campus !== outside) params.p_location_groups = campus ? ['kolej', 'fakulti', 'arked'] : ['luar'];
   const rows = await run(supabase.rpc('random_restaurant', params));
   return rows.length ? { status: 'match', restaurant: rows[0] } : { status: 'no_match' };
 }
